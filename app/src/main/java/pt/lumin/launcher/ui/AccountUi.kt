@@ -162,4 +162,25 @@ private fun Profile(vm: LauncherViewModel) {
     Spacer(Modifier.height(6.dp))
     Pill("💡 Pedir poupança (dados já preenchidos)") { vm.go(pt.lumin.launcher.Screen.Poupar) }
     TextButton(onClick = { vm.signOut() }) { Text("Terminar sessão", color = Color(0xFFFF8A8A)) }
+    var askDelete by remember { mutableStateOf(false) }
+    TextButton(onClick = { askDelete = true }) { Text("Apagar conta e dados", color = Color(0xFFFF5A5A)) }
+    if (askDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askDelete = false },
+            title = { Text("Apagar conta LUMIN?") },
+            text = { Text("Vamos apagar a tua conta (email, nome), o histórico e os dispositivos ligados, em até 30 dias. A sessão termina já neste telemóvel e abre-se o email do pedido para confirmares.") },
+            confirmButton = { TextButton(onClick = {
+                askDelete = false
+                val mail = vm.session.value?.email ?: ""
+                vm.signOut()
+                runCatching {
+                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO,
+                        android.net.Uri.parse("mailto:miguelferreiranoss@gmail.com?subject=" + android.net.Uri.encode("Apagar conta LUMIN") +
+                            "&body=" + android.net.Uri.encode("Quero apagar a minha conta LUMIN e todos os dados. Email da conta: $mail")))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure { pt.lumin.launcher.start(ctx, android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://mistwr.github.io/Lumin-app/apagar-conta.html"))) }
+            }) { Text("Apagar", color = Color(0xFFFF5A5A)) } },
+            dismissButton = { TextButton(onClick = { askDelete = false }) { Text("Cancelar") } }
+        )
+    }
 }
