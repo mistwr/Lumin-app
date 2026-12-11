@@ -180,6 +180,18 @@ fun PermissionsPanel() {
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     fun ask(vararg p: String) = perms.launch(arrayOf(*p))
+    var a11yInfo by remember { mutableStateOf(false) }
+    if (a11yInfo) {
+        // Divulgação destacada exigida pela Google Play antes de pedir o serviço de acessibilidade
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { a11yInfo = false },
+            title = { Text("Serviço de acessibilidade") },
+            text = { Text("O LUMIN Launcher usa a API de acessibilidade do Android só para duas ações que tu pedes: bloquear o ecrã com um duplo toque e abrir a cortina de notificações com um gesto.\n\nO LUMIN não lê, não guarda e não envia o conteúdo do teu ecrã nem o que escreves. Podes desligar quando quiseres em Definições › Acessibilidade.") },
+            confirmButton = { TextButton(onClick = { a11yInfo = false
+                pt.lumin.launcher.start(ctx, android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Aceitar e abrir") } },
+            dismissButton = { TextButton(onClick = { a11yInfo = false }) { Text("Agora não") } }
+        )
+    }
 
     androidx.compose.runtime.key(tick) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -188,7 +200,7 @@ fun PermissionsPanel() {
                 hasPerm(ctx, Manifest.permission.READ_CONTACTS) && hasPerm(ctx, Manifest.permission.CALL_PHONE)) {
                 ask(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
             }
-            PermRow("💬", "Mensagens", "Ver as tuas conversas e sugerir respostas.",
+            if (pt.lumin.launcher.BuildConfig.SMS_READ) PermRow("💬", "Mensagens", "Ver as tuas conversas e sugerir respostas.",
                 hasPerm(ctx, Manifest.permission.READ_SMS)) { ask(Manifest.permission.READ_SMS) }
             PermRow("🔔", "Ler notificações", "Dizer-te o que perdeste, responder e resumir o teu dia.",
                 NotificationStore.isEnabled(ctx)) { NotificationStore.openSettings(ctx) }
@@ -211,9 +223,7 @@ fun PermissionsPanel() {
 
             PermSection("CONTROLO TOTAL")
             PermRow("👆", "Gestos", "Toque duplo para bloquear e deslizar para as notificações.",
-                pt.lumin.launcher.LuminAccessibility.instance != null) {
-                pt.lumin.launcher.start(ctx, android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
+                pt.lumin.launcher.LuminAccessibility.instance != null) { a11yInfo = true }
             PermRow("🏠", "LUMIN como ecrã inicial", "Abrir sempre o LUMIN no botão Início.",
                 pt.lumin.launcher.Roles.isDefaultHome(ctx)) {
                 pt.lumin.launcher.start(ctx, android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS))

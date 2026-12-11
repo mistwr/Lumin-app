@@ -375,6 +375,20 @@ private fun PermissionHint(text: String, onGrant: () -> Unit) {
 @Composable
 fun MessagesScreen(vm: LauncherViewModel) {
     val ctx = LocalContext.current
+    if (!pt.lumin.launcher.BuildConfig.SMS_READ) {
+        // Versão Play: abre a app de mensagens do sistema
+        LaunchedEffect(Unit) {
+            runCatching {
+                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN)
+                    .addCategory(android.content.Intent.CATEGORY_APP_MESSAGING)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure {
+                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            vm.back()
+        }
+        return
+    }
     val threads by vm.threads.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(hasPerm(ctx, Manifest.permission.READ_SMS)) }
     var q by remember { mutableStateOf("") }

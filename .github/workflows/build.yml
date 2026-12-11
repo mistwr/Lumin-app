@@ -23,19 +23,22 @@ jobs:
           LUMIN_STORE_PASSWORD: ${{ secrets.LUMIN_KEYSTORE_PASSWORD }}
           LUMIN_KEY_PASSWORD: ${{ secrets.LUMIN_KEYSTORE_PASSWORD }}
           LUMIN_KEY_ALIAS: lumin
-        run: gradle testReleaseUnitTest assembleRelease --no-daemon
+        run: gradle testPlayReleaseUnitTest assembleFullRelease bundlePlayRelease --no-daemon
       - name: Preparar APK
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           echo "V=$V" >> $GITHUB_ENV
-          F=$(ls app/build/outputs/apk/release/*.apk | head -1); cp "$F" "LUMIN-Launcher-v$V.apk"
+          cp app/build/outputs/apk/full/release/*.apk "LUMIN-Launcher-v$V.apk"
+          cp app/build/outputs/bundle/playRelease/*.aab "LUMIN-Launcher-v$V-play.aab"
       - uses: softprops/action-gh-release@v2
         if: ${{ env.LUMIN_KEYSTORE != '' }}
         with:
           tag_name: v${{ env.V }}-b${{ github.run_number }}
           name: LUMIN Launcher v${{ env.V }}
-          files: LUMIN-Launcher-v${{ env.V }}.apk
+          files: |
+            LUMIN-Launcher-v${{ env.V }}.apk
+            LUMIN-Launcher-v${{ env.V }}-play.aab
       - uses: actions/upload-artifact@v4
         with:
           name: LUMIN-Launcher-v${{ env.V }}
-          path: LUMIN-Launcher-v${{ env.V }}.apk
+          path: LUMIN-Launcher-v${{ env.V }}*

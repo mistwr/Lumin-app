@@ -134,7 +134,7 @@ fun CustomizeScreen(vm: LauncherViewModel) {
             Group("Gestos") {
                 Toggle("Duplo toque no relógio bloqueia o ecrã", look.doubleTapLock) { v -> vm.updateLook { it.copy(doubleTapLock = v) } }
                 if (look.doubleTapLock && !a11y) {
-                    NavRow("♿", "Ativar «LUMIN» em Acessibilidade", "Necessário para bloquear o ecrã") {
+                    NavRow("♿", "Ativar «LUMIN» em Acessibilidade", "Usado só para bloquear o ecrã e abrir as notificações. O LUMIN não lê nem envia o conteúdo do ecrã.") {
                         start(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
                 }

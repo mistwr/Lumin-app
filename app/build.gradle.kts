@@ -15,8 +15,8 @@ android {
         applicationId = "pt.lumin.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 32
-        versionName = "6.0.2"
+        versionCode = 33
+        versionName = "6.0.3"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -41,7 +41,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+
+    // full = APK direto (com leitura de SMS) · play = Google Play (sem READ_SMS, permissão restrita pela Google)
+    flavorDimensions += "canal"
+    productFlavors {
+        create("full") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "true") }
+        create("play") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "false") }
+    }
 }
 
 dependencies {

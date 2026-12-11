@@ -231,7 +231,8 @@ object Gestures {
         if (svc != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             return svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
         }
-        start(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        // Sem abrir as Definições sem aviso: a ativação é feita em Personalizar › Gestos, com a explicação.
+        android.widget.Toast.makeText(ctx, "Ativa o LUMIN em Personalizar › Gestos para bloquear o ecrã", android.widget.Toast.LENGTH_LONG).show()
         return false
     }
 
