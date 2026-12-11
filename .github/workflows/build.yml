@@ -1,0 +1,40 @@
+name: LUMIN Launcher APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Chave de assinatura (Secrets)
+        env: { KS: '${{ secrets.LUMIN_KEYSTORE_B64 }}' }
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > $RUNNER_TEMP/lumin.jks; echo "LUMIN_KEYSTORE=$RUNNER_TEMP/lumin.jks" >> $GITHUB_ENV;
+          else echo "::warning::Sem LUMIN_KEYSTORE_B64 — o APK sai sem assinatura de release"; fi
+      - name: Testes e compilação
+        env:
+          LUMIN_STORE_PASSWORD: ${{ secrets.LUMIN_KEYSTORE_PASSWORD }}
+          LUMIN_KEY_PASSWORD: ${{ secrets.LUMIN_KEYSTORE_PASSWORD }}
+          LUMIN_KEY_ALIAS: lumin
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon
+      - name: Preparar APK
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "V=$V" >> $GITHUB_ENV
+          F=$(ls app/build/outputs/apk/release/*.apk | head -1); cp "$F" "LUMIN-Launcher-v$V.apk"
+      - uses: softprops/action-gh-release@v2
+        if: ${{ env.LUMIN_KEYSTORE != '' }}
+        with:
+          tag_name: v${{ env.V }}-b${{ github.run_number }}
+          name: LUMIN Launcher v${{ env.V }}
+          files: LUMIN-Launcher-v${{ env.V }}.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: LUMIN-Launcher-v${{ env.V }}, path: LUMIN-Launcher-v${{ env.V }}.apk }

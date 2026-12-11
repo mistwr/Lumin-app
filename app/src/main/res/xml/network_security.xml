@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O LUMIN Control fala com TVs na rede local (Roku, LG, Samsung antigas) por HTTP/WS sem cifra.
+     Todos os serviços na internet continuam a usar HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

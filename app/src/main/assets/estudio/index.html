@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#07070b">
+<title>LUMIN</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<script src="jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#07070b;--bg2:#0e0f17;--card:#12131d;--line:#23253a;--txt:#eef0f7;--mut:#8a8fa8;--acc:#a0ffb8;--acc2:#7c9cff;--err:#ff7a8a;--r:18px;
+--mono:ui-monospace,"Space Mono",Menlo,monospace;--sans:"Syne",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);overscroll-behavior:none}
+body{background:radial-gradient(1200px 600px at 80% -10%,#16203a 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#10281c 0,transparent 55%),var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.view{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow-y:auto;display:none;flex-direction:column;gap:12px}
+.view.on{display:flex;animation:in .22s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:20px}
+.top h2{margin:0;font-size:20px;letter-spacing:.5px}
+.top .sp{flex:1}
+.card{background:linear-gradient(180deg,#141624,#10111a);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.p{background:var(--acc);color:#04130a;border-color:var(--acc)}
+.btn.s{padding:7px 10px;font-size:13px;border-radius:11px}
+.btn:disabled{opacity:.45}
+input,textarea,select{width:100%;background:#0b0c13;border:1px solid var(--line);border-radius:14px;padding:12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:90px}
+label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px}
+/* HOME */
+#home{justify-content:flex-start}
+.clock{font-family:var(--mono);font-size:54px;font-weight:700;letter-spacing:-1px;margin-top:18px;line-height:1}
+.date{color:var(--mut);margin-top:4px}
+.orb{width:74px;height:74px;border-radius:50%;margin:18px auto 6px;background:radial-gradient(circle at 35% 30%,#eafff0,var(--acc) 35%,#1f7a4a 70%,#06140c);box-shadow:0 0 40px #a0ffb855,0 0 90px #7c9cff33;animation:pulse 3.2s ease-in-out infinite;cursor:pointer}
+.orb.listen{animation:pulse .7s ease-in-out infinite;box-shadow:0 0 60px #a0ffb8aa,0 0 120px #7c9cff77}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.cmd{display:flex;gap:8px;background:#0b0c13cc;border:1px solid var(--line);border-radius:22px;padding:6px;backdrop-filter:blur(10px)}
+.cmd input{border:0;background:transparent;padding:10px 8px}
+.cmd button{border:0;border-radius:16px;width:46px;background:var(--acc);color:#04130a;font-size:18px;font-weight:800}
+.cmd .mic{background:#1a1c2b;color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;background:#0e0f17;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;margin-top:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;text-align:center;color:#cfd3e6;background:none;border:0;padding:0}
+.tile .ic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:26px;border:1px solid #2a2d45;background:linear-gradient(145deg,#1a1d2e,#0f1019);box-shadow:inset 0 1px 0 #ffffff10}
+.tile .ic img{width:40px;height:40px;border-radius:10px}
+.sec{font-family:var(--mono);font-size:11px;color:var(--mut);letter-spacing:2px;text-transform:uppercase;margin:14px 0 2px}
+.dock{display:flex;justify-content:space-around;margin-top:auto;padding:10px;border-radius:24px;background:#0e0f17cc;border:1px solid var(--line)}
+/* chat */
+.msgs{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-bottom:8px}
+.m{max-width:88%;padding:11px 13px;border-radius:16px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.m.u{align-self:flex-end;background:#1c2a22;border:1px solid #2c4a37}
+.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.m.a code{font-family:var(--mono);font-size:13px;background:#0b0c13;padding:1px 4px;border-radius:5px}
+.m.a pre{background:#0b0c13;padding:10px;border-radius:10px;overflow-x:auto;white-space:pre}
+.m img{max-width:100%;border-radius:12px;margin-top:6px}
+.compose{display:flex;gap:8px;position:sticky;bottom:0;padding-top:6px;background:linear-gradient(transparent,var(--bg) 30%)}
+.compose textarea{min-height:48px;height:48px;max-height:140px}
+/* webcraft */
+.frame{width:100%;flex:1;min-height:58vh;border:1px solid var(--line);border-radius:16px;background:#fff}
+.code{font-family:var(--mono);font-size:11px;max-height:120px;overflow:auto;white-space:pre-wrap;color:#9fb0a5;background:#0b0c13;border-radius:12px;padding:8px;display:none}
+.status{font-family:var(--mono);font-size:12px;color:var(--acc)}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gal figure{margin:0;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0b0c13;aspect-ratio:1}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal figcaption{position:absolute;inset:auto 0 0 0;padding:6px;display:flex;gap:4px;justify-content:flex-end;background:linear-gradient(transparent,#000a)}
+.gal .ld{display:grid;place-items:center;height:100%;color:var(--mut);font-family:var(--mono);font-size:12px;text-align:center;padding:10px}
+.story h1{font-size:24px;margin:6px 0}
+.story h3{color:var(--acc);margin:18px 0 6px}
+.story p{line-height:1.6;color:#dfe2ee}
+.story img{width:100%;border-radius:14px;border:1px solid var(--line)}
+.doc{background:#fff;color:#111;border-radius:14px;padding:18px;font-family:Georgia,serif;line-height:1.5}
+.doc h1,.doc h2,.doc h3{font-family:var(--sans)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#1a1c2b;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:14px;z-index:99;max-width:90%;display:none}
+.pill{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:var(--mut)}
+.ok{color:var(--acc)}.bad{color:var(--err)}
+a{color:var(--acc)}
+.applist .tile .ic{font-size:20px}
+.search{margin-bottom:4px}
+.posters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.view>*{flex-shrink:0}
+.poster{min-width:0;background:none;border:0;padding:0;text-align:left;font-size:12px;color:#cfd3e6}
+.poster .im{aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:#151726 center/cover no-repeat;border:1px solid var(--line);margin-bottom:5px;position:relative}
+.poster .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.poster b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
+.player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);overflow-y:auto}
+.player.on{display:flex}
+.player video{width:100%;max-height:60vh;background:#000}
+video::cue{background:rgba(0,0,0,.7);font-size:18px}
+.sosbtn{width:100%;padding:26px;border-radius:24px;border:0;font-size:32px;font-weight:800;color:#fff;background:radial-gradient(circle at 30% 30%,#ff6b7d,#c4102b);box-shadow:0 0 40px #ff3b5c55;letter-spacing:2px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;padding:12px 4px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.tool span{font-size:11px;color:#cfd3e6;text-align:center}
+.tool.on{border-color:var(--acc);box-shadow:0 0 18px #a0ffb855}
+.compass{position:relative;height:120px;display:grid;place-items:center;font-family:var(--mono)}
+#needle{font-size:60px;color:var(--err);transition:transform .2s}
+#heading{position:absolute;bottom:0;color:var(--mut)}
+.numrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+details.guide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+details.guide summary{font-weight:700;cursor:pointer}
+details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2ee}
+.big{font-size:28px;font-weight:800;font-family:var(--mono);margin-top:8px;color:var(--acc)}
+.coin{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.coin img{width:28px;height:28px}
+.coin .n{flex:1}.coin .p{font-family:var(--mono);text-align:right}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.shop label{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:14px;color:var(--txt);margin:6px 0}
+.shop input{width:auto}
+.lyrics{white-space:pre-wrap;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.inapp{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.inapp.on{display:flex}.inapp iframe{flex:1;border:0;width:100%;background:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HOME -->
+<section class="view on" id="home">
+  <div class="row" style="justify-content:space-between">
+    <span class="pill" id="engPill">LUMIN</span>
+    <button class="btn s" onclick="go('settings')">⚙︎</button>
+  </div>
+  <div class="clock" id="clock">00:00</div>
+  <div class="date" id="date"></div>
+  <div class="orb" id="orb" title="Fala com o LUMIN"></div>
+  <div style="text-align:center" class="mut" id="greet">Olá. Pede-me qualquer coisa.</div>
+  <form class="cmd" id="cmdForm">
+    <button type="button" class="mic" id="cmdMic">🎙</button>
+    <input id="cmdIn" placeholder="Cria um site, uma imagem, uma história…" autocomplete="off">
+    <button>➜</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div class="sec">Criar</div>
+  <div class="grid" id="toolGrid"></div>
+  <div class="sec">Ecossistema LUMIN</div>
+  <div class="grid" id="ecoGrid"></div>
+  <div class="sec" id="appsSec" style="display:none">As tuas apps</div>
+  <div class="grid" id="pinGrid"></div>
+  <div style="height:8px"></div>
+  <div class="dock">
+    <button class="tile" onclick="phone()"><span class="ic">📞</span></button>
+    <button class="tile" onclick="sms()"><span class="ic">💬</span></button>
+    <button class="tile" onclick="go('chat')"><span class="ic">✦</span></button>
+    <button class="tile" onclick="go('apps')"><span class="ic">⋮⋮</span></button>
+  </div>
+</section>
+
+<!-- CHAT -->
+<section class="view" id="chat">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Assistente</h2><span class="sp"></span>
+    <button class="btn s" id="ttsBtn" onclick="toggleTTS()">🔈</button><button class="btn s" onclick="clearChat()">Limpar</button></div>
+  <div class="msgs" id="msgs"></div>
+  <form class="compose" id="chatForm">
+    <button type="button" class="btn" id="chatMic">🎙</button>
+    <textarea id="chatIn" placeholder="Escreve ao LUMIN…"></textarea>
+    <button class="btn p">➜</button>
+  </form>
+</section>
+
+<!-- WEBCRAFT -->
+<section class="view" id="web">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Webcraft</h2><span class="sp"></span><span class="status" id="webStatus"></span></div>
+  <textarea id="webIn" placeholder="Ex.: Site para uma barbearia no Porto, com preços, galeria, botão WhatsApp e mapa"></textarea>
+  <div class="row">
+    <button class="btn p" id="webGo">⚡ Gerar ao vivo</button>
+    <button class="btn" id="webEdit" disabled>✎ Alterar</button>
+    <button class="btn s" onclick="$('#webCode').style.display=$('#webCode').style.display=='block'?'none':'block'">&lt;/&gt;</button>
+  </div>
+  <div class="code" id="webCode"></div>
+  <iframe class="frame" id="webFrame" sandbox="allow-scripts allow-forms allow-popups allow-modals"></iframe>
+  <div class="row">
+    <button class="btn s" onclick="webDownload()">⬇ HTML</button>
+    <button class="btn s" onclick="webToApk()">📦 Fazer APK</button>
+    <button class="btn s" onclick="webToPdf()">📄 PDF do texto</button>
+    <button class="btn s" onclick="webNew()">＋ Novo</button>
+  </div>
+  <div class="mut" id="webList"></div>
+</section>
+
+<!-- IMAGES -->
+<section class="view" id="img">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Imagens</h2></div>
+  <textarea id="imgIn" placeholder="Ex.: Logótipo minimalista verde neon para LUMIN, fundo escuro"></textarea>
+  <div class="row">
+    <select id="imgSize" style="flex:1"><option value="1024x1024">Quadrado</option><option value="768x1344">Vertical (story)</option><option value="1344x768">Horizontal</option></select>
+    <select id="imgStyle" style="flex:1"><option value="">Sem estilo</option><option>photorealistic, 8k, cinematic lighting</option><option>3D render, pixar style</option><option>anime style, vibrant</option><option>flat vector illustration, clean</option><option>watercolor painting</option><option>neon cyberpunk</option></select>
+  </div>
+  <div class="row"><button class="btn p" id="imgGo">🎨 Gerar</button><label style="margin:0;display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:13px"><input type="checkbox" id="imgEnh" checked style="width:auto"> melhorar prompt com IA</label></div>
+  <div class="mut" id="imgNote"></div>
+  <div class="gal" id="gal"></div>
+</section>
+
+<!-- STORIES -->
+<section class="view" id="story">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Histórias</h2></div>
+  <textarea id="stIn" placeholder="Ex.: Um miúdo do Porto que encontra uma bola mágica no Dragão"></textarea>
+  <div class="row">
+    <select id="stAge" style="flex:1"><option value="crianças 5-8 anos">Crianças 5-8</option><option value="crianças 9-12 anos">9-12 anos</option><option value="adolescentes">Adolescentes</option><option value="adultos">Adultos</option></select>
+    <select id="stLen" style="flex:1"><option value="3">3 capítulos</option><option value="5">5 capítulos</option><option value="8">8 capítulos</option></select>
+  </div>
+  <div class="row"><button class="btn p" id="stGo">📖 Escrever</button><button class="btn" id="stPdf" disabled>📄 PDF ilustrado</button><button class="btn" id="stRead" disabled>🔊 Ler</button></div>
+  <div class="status" id="stStatus"></div>
+  <div class="story" id="stOut"></div>
+</section>
+
+<!-- PDF -->
+<section class="view" id="pdf">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>PDFs</h2></div>
+  <select id="pdfType">
+    <option value="documento">Documento livre</option><option value="proposta comercial">Proposta comercial</option>
+    <option value="orçamento (modelo, com campos para preencher)">Orçamento</option><option value="currículo">Currículo</option>
+    <option value="relatório">Relatório</option><option value="contrato simples (minuta)">Minuta de contrato</option>
+    <option value="guião de vendas porta-a-porta">Guião de vendas</option><option value="ebook curto">Ebook</option>
+  </select>
+  <textarea id="pdfIn" placeholder="Descreve o que queres ou cola o teu texto. Ex.: Proposta de fibra MEO para restaurante com 2 linhas móveis"></textarea>
+  <div class="row"><button class="btn p" id="pdfGo">✦ Escrever com IA</button><button class="btn" id="pdfRaw">Usar texto tal como está</button></div>
+  <div class="status" id="pdfStatus"></div>
+  <div class="doc" id="pdfOut" contenteditable="true" style="display:none"></div>
+  <div class="row"><button class="btn p" id="pdfSave" disabled>⬇ Gerar PDF</button></div>
+</section>
+
+<!-- APK FACTORY -->
+<section class="view" id="apk">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Fábrica de APKs</h2></div>
+  <div class="card mut">Transforma qualquer site do Webcraft (ou HTML teu) numa app Android. O LUMIN envia para o teu GitHub, o GitHub compila e devolve o APK pronto a instalar.</div>
+  <label>Nome da app</label><input id="apkName" placeholder="Barbearia Porto">
+  <label>Origem</label>
+  <select id="apkSrc"></select>
+  <textarea id="apkHtml" placeholder="Cola aqui HTML" style="display:none"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn p" id="apkGo">📦 Compilar APK</button></div>
+  <div class="status" id="apkStatus"></div>
+  <div id="apkOut"></div>
+  <div class="sec">Os teus APKs</div>
+  <div id="apkList" class="mut">—</div>
+</section>
+
+<!-- APPS -->
+<section class="view" id="apps">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Apps</h2></div>
+  <input class="search" id="appQ" placeholder="Procurar app…">
+  <div class="mut" id="appsNote"></div>
+  <div class="grid applist" id="appGrid"></div>
+</section>
+
+<!-- FILMES -->
+<section class="view" id="films">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>LUMIN Filmes</h2><span class="sp"></span><button class="btn s" onclick="openInApp('https://luminai.pt/apps/','LUMIN Cinema')">Cinema ↗</button></div>
+  <form class="row" id="fmSearch" style="flex-wrap:nowrap"><input id="fmQ" placeholder="Procurar filme, ator, ano…"><button class="btn p">⌕</button></form>
+  <div class="chips" id="fmCats"></div>
+  <div id="fmCont"></div>
+  <div class="posters" id="fmGrid"></div>
+  <button class="btn" id="fmMore" style="align-self:center;display:none">Mais</button>
+  <div class="mut" style="text-align:center">Filmes e séries clássicos de domínio público, do Internet Archive — tocam aqui na app.</div>
+</section>
+<div class="player" id="player">
+  <div class="top" style="padding:0 12px"><button class="back" onclick="closePlayer()">‹</button><h2 id="plTitle" style="font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></h2></div>
+  <video id="plVideo" controls playsinline></video>
+  <div style="padding:12px 16px" class="row">
+    <button class="btn s" id="plSubEn" disabled>CC Original</button>
+    <button class="btn s" id="plSubPt" disabled>🇵🇹 Legendas PT (IA)</button>
+    <button class="btn s" id="plSubOff">Sem legendas</button>
+    <span class="mut" id="plInfo"></span>
+  </div>
+  <div style="padding:0 16px" class="mut" id="plDesc"></div>
+</div>
+
+<!-- EMERGÊNCIA -->
+<section class="view" id="sos">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Emergência</h2></div>
+  <button class="sosbtn" onclick="phone('112')">SOS 112</button>
+  <div class="grid4">
+    <button class="tool" id="sosLoc">📍<span>Enviar localização</span></button>
+    <button class="tool" id="sosTorch">🔦<span>Lanterna</span></button>
+    <button class="tool" id="sosMorse">🆘<span>SOS luz</span></button>
+    <button class="tool" id="sosSiren">📢<span>Sirene</span></button>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b>Bússola</b><span class="pill" id="sosCoords">sem GPS</span></div>
+    <div class="compass"><div id="needle">▲</div><span id="heading">—</span></div>
+  </div>
+  <div class="card"><b>Contacto de emergência</b><label>Nome e número</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="sosName" placeholder="Nome"><input id="sosNum" placeholder="9xx xxx xxx" inputmode="tel"></div>
+  </div>
+  <div class="sec">Números úteis (Portugal)</div>
+  <div id="sosNums"></div>
+  <div class="sec">Guias offline</div>
+  <div id="sosGuides"></div>
+  <div class="card"><b>Pergunta à IA</b><div class="mut">Precisa de internet. Em perigo, liga sempre 112 primeiro.</div>
+    <form class="row" id="sosAsk" style="flex-wrap:nowrap;margin-top:8px"><input id="sosQ" placeholder="Ex.: como trato uma queimadura?"><button class="btn p">➜</button></form>
+    <div id="sosA" style="white-space:pre-wrap;margin-top:8px;line-height:1.5"></div></div>
+</section>
+
+<!-- MONEY -->
+<section class="view" id="money">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>LUMIN Money</h2><span class="sp"></span><button class="btn s" onclick="loadCrypto()">⟳</button></div>
+  <div class="card"><b>Conversor de moedas</b>
+    <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="fxAmt" value="100" inputmode="decimal" style="flex:1"><select id="fxFrom" style="flex:1"></select><span>→</span><select id="fxTo" style="flex:1"></select></div>
+    <div class="big" id="fxOut">—</div><div class="mut" id="fxDate"></div></div>
+  <div class="sec">Cripto (EUR)</div>
+  <div id="cryptoList" class="mut">a carregar…</div>
+  <div class="card" id="coinBox" style="display:none"></div>
+  <div class="mut">Dados: CoinGecko e Banco Central Europeu. Informação, não aconselhamento financeiro.</div>
+</section>
+
+<!-- EMENTAS -->
+<section class="view" id="menu">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>LUMIN Ementas</h2></div>
+  <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label>Orçamento semana (€)</label><input id="mnBud" value="60" inputmode="decimal"></div><div style="flex:1"><label>Pessoas</label><input id="mnPpl" value="3" inputmode="numeric"></div></div>
+  <label>Preferências / restrições</label><input id="mnPref" placeholder="Ex.: sem peixe, criança de 8 anos, jantares rápidos">
+  <div class="row"><button class="btn p" id="mnGo">🍽 Criar ementa</button><button class="btn" id="mnPdf" disabled>📄 PDF</button><button class="btn" id="mnShare" disabled>↗ Lista</button></div>
+  <div class="status" id="mnStatus"></div>
+  <div id="mnOut"></div>
+</section>
+
+<!-- MUSIC -->
+<section class="view" id="music">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>LUMIN Music</h2></div>
+  <textarea id="muIn" placeholder="Ex.: Música animada sobre o verão no Porto, estilo pop"></textarea>
+  <div class="row"><select id="muStyle" style="flex:1"><option>pop</option><option>lo-fi chill</option><option>rock</option><option>reggaeton</option><option>fado moderno</option><option>eletrónica</option><option>balada</option><option>hip hop</option></select>
+  <button class="btn p" id="muGo">🎵 Compor</button></div>
+  <div class="status" id="muStatus"></div>
+  <div id="muOut"></div>
+</section>
+
+<div class="inapp" id="inapp"><div class="top" style="padding:0 12px"><button class="back" onclick="closeInApp()">‹</button><h2 id="inTitle" style="font-size:16px"></h2></div><iframe id="inFrame"></iframe></div>
+
+<!-- SETTINGS -->
+<section class="view" id="settings">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Definições</h2></div>
+  <div class="card">
+    <b>Cérebro (texto)</b>
+    <label>Fornecedor</label>
+    <select id="sProv">
+      <option value="groq">Groq (grátis com chave)</option>
+      <option value="pollinations">Pollinations</option>
+      <option value="openrouter">OpenRouter (modelos :free)</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="custom">Outro compatível OpenAI / servidor local</option>
+    </select>
+    <label>Endereço API</label><input id="sBase">
+    <label>Chave API</label><input id="sKey" type="password" placeholder="cola aqui a chave">
+    <label>Modelo</label><input id="sModel" list="modelList"><datalist id="modelList"></datalist>
+    <div class="row" style="margin-top:8px"><button class="btn s" id="sLoad">Carregar modelos</button><button class="btn s" id="sTest">Testar</button><span class="mut" id="sRes"></span></div>
+  </div>
+  <div class="card">
+    <b>Imagens</b>
+    <label>Chave Pollinations (opcional — sem chave: 1 imagem a cada ~45 s)</label><input id="sPKey" type="password" placeholder="pk_… ou sk_…">
+  </div>
+  <div class="card">
+    <b>Fábrica de APKs (GitHub)</b>
+    <label>Repositório</label><input id="sRepo" placeholder="mistwr/lumin-apps">
+    <label>Token GitHub (fine-grained, só esse repo: Contents + Actions)</label><input id="sGh" type="password">
+  </div>
+  <div class="card">
+    <b>Tu</b>
+    <label>Nome</label><input id="sName" placeholder="Miguel">
+    <label>Instruções para o LUMIN</label><textarea id="sSys" placeholder="Ex.: Responde curto e direto, em português de Portugal."></textarea>
+  </div>
+  <div class="row"><button class="btn p" id="sSave">Guardar</button><button class="btn" id="sHome" style="display:none">Tornar LUMIN o ecrã principal</button></div>
+  <div class="mut">As chaves ficam só neste telemóvel.</div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CORE ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const N=window.LuminNative||null; // ponte Android
+const store={get(k,d){try{const v=localStorage.getItem('lumin.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lumin.'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'app';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const PRESETS={
+  groq:{base:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile',key:'https://console.groq.com/keys'},
+  pollinations:{base:'https://gen.pollinations.ai/v1',model:'openai',key:'https://enter.pollinations.ai'},
+  openrouter:{base:'https://openrouter.ai/api/v1',model:'meta-llama/llama-3.3-70b-instruct:free',key:'https://openrouter.ai/keys'},
+  gemini:{base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.5-flash',key:'https://aistudio.google.com/apikey'},
+  custom:{base:'http://192.168.1.10:11434/v1',model:'gemma3',key:''}
+};
+let S=Object.assign({prov:'groq',base:PRESETS.groq.base,key:'',model:PRESETS.groq.model,pkey:'',repo:'mistwr/lumin-apps',gh:'',name:'',sys:''},store.get('settings',{}));
+
+/* ============ NAV ============ */
+let cur='home';const hist=[];
+function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();}
+function home(){hist.length=0;if(cur!=='home'){$('#'+cur).classList.remove('on');cur='home';$('#home').classList.add('on')}}
+window.luminBack=function(){if($('#player').classList.contains('on')){closePlayer();return true}if($('#inapp').classList.contains('on')){closeInApp();return true}if(cur==='home')return false;const p=hist.pop()||'home';$('#'+cur).classList.remove('on');cur=p;$('#'+p).classList.add('on');return true};
+
+/* ============ AI ============ */
+function sysPrompt(extra=''){
+  return `És o LUMIN, assistente pessoal do ecossistema LUMIN AI. Falas português de Portugal, de forma direta e útil.${S.name?' O utilizador chama-se '+S.name+'.':''} Data de hoje: ${new Date().toLocaleDateString('pt-PT')}. ${S.sys||''} ${extra}`.trim();
+}
+async function pickModel(){
+  try{const r=await fetch(S.base.replace(/\/$/,'')+'/models',{headers:S.key?{Authorization:'Bearer '+S.key}:{}});const j=await r.json();
+    const ids=(j.data||j).map(m=>m.id||m.name).filter(i=>i&&!/whisper|guard|tts|embed|playai|orpheus|prompt|vision|image/i.test(i));
+    const pref=[PRESETS[S.prov]&&PRESETS[S.prov].model,'llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
+    const m=pref.find(p=>p&&ids.includes(p))||ids[0];if(m){S.model=m;store.set('settings',S);const f=$('#sModel');if(f)f.value=m;return m}}catch(e){}
+  return null;
+}
+async function ai(messages,opts={},retry=true){
+  const {onToken,temperature=0.7,max=4096}=opts;
+  if(!S.key&&S.prov!=='custom'){toast('Falta a chave da IA nas Definições');go('settings');throw new Error('sem chave')}
+  if(!S.model){S.model=(PRESETS[S.prov]||{}).model||'';if(!S.model)await pickModel()}
+  const r=await fetch(S.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(S.key?{Authorization:'Bearer '+S.key}:{})},
+    body:JSON.stringify({model:S.model,messages,temperature,max_tokens:max,stream:!!onToken})});
+  if(!r.ok){const t=await r.text();
+    if(retry&&(r.status===404||r.status===400)&&/model/i.test(t)){if(await pickModel())return ai(messages,opts,false)}
+    throw new Error('IA '+r.status+': '+t.slice(0,200))}
+  if(!onToken){const j=await r.json();return j.choices?.[0]?.message?.content||''}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='';
+  while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+      try{const t=JSON.parse(d).choices?.[0]?.delta?.content;if(t){all+=t;onToken(t,all)}}catch(e){}}}
+  return all;
+}
+function jsonFrom(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+
+/* ============ IMAGES ============ */
+function imgURL(prompt,w=1024,h=1024,seed=Math.floor(Math.random()*1e9)){
+  const p=encodeURIComponent(prompt.slice(0,900));
+  return S.pkey?`https://gen.pollinations.ai/image/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true&key=${encodeURIComponent(S.pkey)}`
+               :`https://image.pollinations.ai/prompt/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true`;
+}
+let lastImg=0;
+async function genImage(prompt,w,h){
+  if(!S.pkey){const wait=46000-(Date.now()-lastImg);if(wait>0){for(let s=Math.ceil(wait/1000);s>0;s--){imgWaitCb&&imgWaitCb(s);await sleep(1000)}}}
+  for(let tries=0;tries<3;tries++){
+    lastImg=Date.now();
+    const r=await fetch(imgURL(prompt,w,h));
+    if(r.ok&&(r.headers.get('content-type')||'').startsWith('image'))return await r.blob();
+    let msg='';try{msg=(await r.json()).error?.message||''}catch(e){}
+    if(r.status===402||r.status===429){if(S.pkey)throw new Error(msg||'limite');for(let s=46;s>0;s--){imgWaitCb&&imgWaitCb(s);await sleep(1000)}continue}
+    throw new Error(msg||('erro '+r.status));
+  }
+  throw new Error('limite gratuito — põe uma chave Pollinations');
+}
+let imgWaitCb=null;
+const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+
+/* ============ FILES ============ */
+async function saveBlob(blob,name){
+  if(N&&N.saveFile){const d=await blobToData(blob);const res=N.saveFile(name,blob.type||'application/octet-stream',d.split(',')[1]);toast(res||('Guardado em Downloads: '+name));return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('A transferir '+name);
+}
+
+/* ============ VOICE ============ */
+let ttsOn=store.get('tts',false);
+function speak(t){t=t.replace(/[#*`_>]/g,'').slice(0,1500);if(N&&N.speak)return N.speak(t);if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-PT';speechSynthesis.speak(u)}}
+function toggleTTS(){ttsOn=!ttsOn;store.set('tts',ttsOn);$('#ttsBtn').textContent=ttsOn?'🔊':'🔈';if(!ttsOn){N&&N.stopSpeak?N.stopSpeak():window.speechSynthesis&&speechSynthesis.cancel()}}
+let speechCb=null;
+window.luminOnSpeech=t=>{$('#orb').classList.remove('listen');speechCb&&speechCb(t)};
+window.luminOnSpeechError=e=>{$('#orb').classList.remove('listen');toast('Não percebi ('+e+')')};
+function listen(cb){
+  speechCb=cb;$('#orb').classList.add('listen');
+  if(N&&N.listen){N.listen('pt-PT');return}
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){$('#orb').classList.remove('listen');toast('Voz não suportada neste browser');return}
+  const r=new R();r.lang='pt-PT';r.onresult=e=>window.luminOnSpeech(e.results[0][0].transcript);r.onerror=e=>window.luminOnSpeechError(e.error);r.onend=()=>$('#orb').classList.remove('listen');r.start();
+}
+
+/* ============ HOME ============ */
+const TOOLS=[['✦','Assistente','chat'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
+// [ícone, nome, destino] — destino "#view" = módulo nativo dentro da app; URL = abre dentro da app (browser LUMIN)
+const ECO=[['🎬','Filmes','#films'],['🚨','Emergência','#sos'],['📈','Money','#money'],['🍽','Ementas','#menu'],['🎵','Music','#music'],
+  ['📺','TV','https://luminai.pt/tv/'],['🎞','Studio','https://luminai.pt/studio/'],['✏️','Animation','https://luminai.pt/animation/'],
+  ['🎮','Games','https://luminai.pt/games/'],['💡','MyPoupar+','https://mypoupar.pt'],['🛡','Segurança','https://luminai.pt/seguranca/'],['🗣','Voz IA','https://luminai.pt/voz/']];
+const ECO_PKG={};
+function tick(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+  const h=d.getHours();$('#greet').textContent=(h<6?'Boa noite':h<13?'Bom dia':h<20?'Boa tarde':'Boa noite')+(S.name?', '+S.name:'')+'. Pede-me qualquer coisa.'}
+function renderHome(){
+  $('#toolGrid').innerHTML=TOOLS.map(([i,n,v])=>`<button class="tile" onclick="go('${v}')"><span class="ic">${i}</span>${n}</button>`).join('');
+  $('#ecoGrid').innerHTML=ECO.map(([i,n,u])=>`<button class="tile" onclick="openEco('${n}','${u}')"><span class="ic">${i}</span>${n}</button>`).join('');
+  $('#chips').innerHTML=['Cria um site para um café','Filmes','Desenha um leão neon','Ementa da semana','História para o meu filho','Bitcoin hoje','Proposta comercial em PDF','Emergência'].map(c=>`<span class="chip">${c}</span>`).join('');
+  $$('#chips .chip').forEach(c=>c.onclick=()=>{$('#cmdIn').value=c.textContent;route(c.textContent)});
+  $('#engPill').textContent=(typeof EMBED!=='undefined'&&EMBED?'LUMIN Estúdio':N?'LUMIN OS':'LUMIN web')+' · '+S.prov;
+  renderPins();
+}
+function openEco(n,u){if(u[0]==='#')return go(u.slice(1));const p=ECO_PKG[n];if(N&&p&&N.isInstalled&&N.isInstalled(p))return N.launch(p);openInApp(u,'LUMIN '+n)}
+function openInApp(u,t){if(N&&N.openInApp)return N.openInApp(u,t||'');$('#inTitle').textContent=t||u;$('#inFrame').src=u;$('#inapp').classList.add('on')}
+function closeInApp(){$('#inapp').classList.remove('on');$('#inFrame').src='about:blank'}
+function openUrl(u){if(N&&N.openUrl)N.openUrl(u);else window.open(u,'_blank')}
+function phone(n=''){if(N&&N.dial)N.dial(n);else location.href='tel:'+n}
+function sms(n='',b=''){if(N&&N.sms)N.sms(n,b);else location.href='sms:'+n+(b?'?body='+encodeURIComponent(b):'')}
+
+/* comando universal: decide o que fazer */
+function route(t){
+  t=t.trim();if(!t)return;const l=t.toLowerCase();
+  let m;
+  if(/^(abre|abrir|open)\s+(.+)/.test(l)){const q=l.replace(/^(abre|abrir|open)\s+/,'');if(openAppByName(q))return}
+  if((m=l.match(/^(liga|ligar|telefona)\s*(para)?\s*([\d +]{6,})/)))return phone(m[3].replace(/\s/g,''));
+  if(/^(liga|ligar|telefona)/.test(l))return phone();
+  if(/^(sms|mensagem|envia mensagem)/.test(l))return sms();
+  if(/(emergência|emergencia|socorro|\bsos\b|primeiros socorros|apagão|apagao)/.test(l))return go('sos');
+  if(/^(filmes?|séries?|series?|ver (um )?filme|cinema)/.test(l)){go('films');if(l.split(' ').length>2){fm.q=t.replace(/^\S+\s*/,'');$('#fmQ').value=fm.q;setTimeout(()=>fmLoad(true),50)}return}
+  if(/(bitcoin|cripto|crypto|ethereum|câmbio|cambio|converte.*(euro|dólar|dolar))/.test(l))return go('money');
+  if(/(ementa|refeições|refeicoes|lista de compras|o que (é que )?jantar)/.test(l)){go('menu');return}
+  if(/(música|musica|canção|cancao|letra de)/.test(l)){go('music');$('#muIn').value=t;return $('#muGo').click()}
+  if(/(site|página|pagina|landing|website|loja online)/.test(l)){go('web');$('#webIn').value=t;return webGen(t)}
+  if(/(apk|aplicação android|app android)/.test(l)){go('apk');return}
+  if(/(desenha|imagem|foto|ilustra|logo|logótipo|wallpaper|gera.*imagem)/.test(l)){go('img');$('#imgIn').value=t;return imgGen()}
+  if(/(história|historia|conto|fábula|fabula)/.test(l)){go('story');$('#stIn').value=t;return storyGen()}
+  if(/(pdf|proposta|orçamento|orcamento|currículo|curriculo|relatório|relatorio|contrato|ebook)/.test(l)){go('pdf');$('#pdfIn').value=t;return pdfGen()}
+  go('chat');chatSend(t);
+}
+$('#cmdForm').onsubmit=e=>{e.preventDefault();const t=$('#cmdIn').value;$('#cmdIn').value='';route(t)};
+$('#cmdMic').onclick=$('#orb').onclick=()=>listen(t=>{$('#cmdIn').value=t;setTimeout(()=>{$('#cmdIn').value='';route(t)},300)});
+
+/* ============ APPS (Android) ============ */
+let APPS=[];
+function loadApps(){
+  if(!N||!N.getApps){$('#appsNote').innerHTML='Na versão APK (launcher) aparecem aqui todas as apps do telemóvel. No browser mostro o ecossistema LUMIN.';$('#appGrid').innerHTML=$('#ecoGrid').innerHTML;return}
+  if(!APPS.length){try{APPS=JSON.parse(N.getApps())}catch(e){APPS=[]}}
+  drawApps();
+}
+function drawApps(){
+  const q=$('#appQ').value.toLowerCase();const pins=store.get('pins',[]);
+  const list=APPS.filter(a=>a.label.toLowerCase().includes(q));
+  $('#appsNote').textContent=list.length+' apps · toque longo para fixar no início';
+  $('#appGrid').innerHTML=list.map(a=>`<button class="tile" data-p="${esc(a.pkg)}"><span class="ic"><img loading="lazy" data-icon="${esc(a.pkg)}" alt=""></span>${esc(a.label)}${pins.includes(a.pkg)?' •':''}</button>`).join('');
+  wireAppTiles($('#appGrid'));
+}
+function wireAppTiles(root){
+  root.querySelectorAll('[data-p]').forEach(b=>{let t;b.onclick=()=>{if(b._long)return(b._long=false);N.launch(b.dataset.p)};
+    b.ontouchstart=()=>{t=setTimeout(()=>{b._long=true;togglePin(b.dataset.p)},550)};b.ontouchend=b.ontouchmove=()=>clearTimeout(t)});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=e.target;io.unobserve(i);setTimeout(()=>{try{i.src=N.getIcon(i.dataset.icon)}catch(x){}},0)}}));
+  root.querySelectorAll('img[data-icon]').forEach(i=>io.observe(i));
+}
+function togglePin(p){let pins=store.get('pins',[]);pins=pins.includes(p)?pins.filter(x=>x!==p):[...pins,p].slice(0,12);store.set('pins',pins);toast(pins.includes(p)?'Fixada no início':'Removida do início');if(cur==='apps')drawApps();renderPins()}
+function renderPins(){
+  const pins=store.get('pins',[]);if(!N||!pins.length){$('#appsSec').style.display='none';$('#pinGrid').innerHTML='';return}
+  if(!APPS.length){try{APPS=JSON.parse(N.getApps())}catch(e){}}
+  const list=pins.map(p=>APPS.find(a=>a.pkg===p)).filter(Boolean);
+  $('#appsSec').style.display=list.length?'block':'none';
+  $('#pinGrid').innerHTML=list.map(a=>`<button class="tile" data-p="${esc(a.pkg)}"><span class="ic"><img data-icon="${esc(a.pkg)}" alt=""></span>${esc(a.label)}</button>`).join('');
+  wireAppTiles($('#pinGrid'));
+}
+function openAppByName(q){if(!N||!N.getApps)return false;if(!APPS.length){try{APPS=JSON.parse(N.getApps())}catch(e){}}
+  const a=APPS.find(a=>a.label.toLowerCase()===q)||APPS.find(a=>a.label.toLowerCase().includes(q));if(a){N.launch(a.pkg);return true}return false}
+$('#appQ').oninput=()=>N&&drawApps();
+
+/* ============ CHAT ============ */
+let chatH=store.get('chat',[]);
+function md(t){let h=esc(t);h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h}
+function drawChat(){$('#msgs').innerHTML=chatH.length?chatH.map(m=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.img?`<img src="${m.img}">`:''}</div>`).join(''):'<div class="mut" style="margin:auto;text-align:center">Pergunta o que quiseres.<br>Diz "desenha…", "cria um site…", "escreve uma história…" e eu trato.</div>';$('#msgs').scrollTop=1e9}
+function clearChat(){chatH=[];store.set('chat',chatH);drawChat()}
+async function chatSend(t){
+  t=t.trim();if(!t)return;
+  chatH.push({role:'user',content:t});drawChat();
+  const el=document.createElement('div');el.className='m a';el.textContent='…';$('#msgs').appendChild(el);
+  try{
+    const msgs=[{role:'system',content:sysPrompt('Se o pedido for criar site, imagem, história ou PDF, responde normalmente mas sugere a ferramenta do LUMIN correspondente.')},...chatH.slice(-16).map(({role,content})=>({role,content}))];
+    const out=await ai(msgs,{onToken:(_,all)=>{el.innerHTML=md(all);$('#msgs').scrollTop=1e9}});
+    chatH.push({role:'assistant',content:out});store.set('chat',chatH.slice(-60));if(ttsOn)speak(out);
+  }catch(e){el.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+}
+$('#chatForm').onsubmit=e=>{e.preventDefault();const t=$('#chatIn').value;$('#chatIn').value='';chatSend(t)};
+$('#chatIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chatForm').requestSubmit()}};
+$('#chatMic').onclick=()=>listen(t=>chatSend(t));
+
+/* ============ WEBCRAFT ============ */
+let sites=store.get('sites',[]),site=null,webBusy=false;
+const WEB_SYS=`És um web designer de topo. Devolves APENAS um ficheiro HTML completo (<!DOCTYPE html> … </html>), sem explicações nem markdown.
+Regras: CSS e JS inline num só ficheiro; mobile-first e responsivo; design moderno e distintivo (tipografia forte, cores com personalidade, secções bem espaçadas, micro-animações CSS); textos reais em português de Portugal (nada de lorem ipsum); imagens com https://picsum.photos/seed/PALAVRA/800/600 (muda PALAVRA por secção); ícones com emojis ou SVG inline; sem bibliotecas externas excepto Google Fonts; botões de contacto funcionais (tel:, mailto:, https://wa.me/). Começa logo pelo <!DOCTYPE html> e escreve primeiro o <style> no <head>.`;
+function cleanHTML(t){t=t.replace(/^[\s\S]*?(<!DOCTYPE|<html)/i,'$1');const i=t.toLowerCase().lastIndexOf('</html>');return i>0?t.slice(0,i+7):t}
+let frameT=0;
+function paint(html,force){const now=Date.now();if(!force&&now-frameT<700)return;frameT=now;$('#webFrame').srcdoc=html+(force?'':'</body></html>')}
+async function webGen(prompt,edit){
+  if(webBusy)return;prompt=prompt||$('#webIn').value.trim();if(!prompt)return toast('Descreve o site');
+  webBusy=true;$('#webGo').disabled=$('#webEdit').disabled=true;$('#webStatus').textContent='a construir…';
+  const msgs=[{role:'system',content:WEB_SYS}];
+  if(edit&&site){msgs.push({role:'user',content:'Site atual:\n'+site.html},{role:'user',content:'Aplica esta alteração e devolve o HTML completo atualizado: '+prompt})}
+  else msgs.push({role:'user',content:prompt});
+  try{
+    let n=0;const out=await ai(msgs,{temperature:.8,max:8000,onToken:(_,all)=>{n++;const h=cleanHTML(all);$('#webCode').textContent=all.slice(-1500);if(n%3===0)paint(h);$('#webStatus').textContent=Math.round(all.length/1024*10)/10+' KB'}});
+    const html=cleanHTML(out);paint(html,true);
+    if(edit&&site){site.html=html;site.t=Date.now()}else{site={id:Date.now(),name:prompt.slice(0,50),html,t:Date.now()};sites.unshift(site)}
+    sites=sites.slice(0,15);store.set('sites',sites);$('#webStatus').textContent='✓ pronto';drawSites();
+    $('#webIn').value='';$('#webIn').placeholder='Pede uma alteração: ex. "muda as cores para azul e acrescenta secção de preços"';
+  }catch(e){$('#webStatus').textContent='';toast(e.message,5000)}
+  webBusy=false;$('#webGo').disabled=false;$('#webEdit').disabled=!site;
+}
+$('#webGo').onclick=()=>webGen($('#webIn').value.trim(),false);
+$('#webEdit').onclick=()=>webGen($('#webIn').value.trim(),true);
+function webNew(){site=null;$('#webFrame').srcdoc='';$('#webIn').value='';$('#webIn').placeholder='Ex.: Site para uma barbearia no Porto…';$('#webEdit').disabled=true;$('#webStatus').textContent=''}
+function drawSites(){$('#webList').innerHTML=sites.length?'Sites guardados: '+sites.map(s=>`<a href="#" onclick="openSite(${s.id});return false">${esc(s.name.slice(0,26))}</a>`).join(' · '):''}
+function openSite(id){site=sites.find(s=>s.id===id);if(!site)return;paint(site.html,true);$('#webEdit').disabled=false;$('#webStatus').textContent=''}
+function webDownload(){if(!site)return toast('Gera um site primeiro');saveBlob(new Blob([site.html],{type:'text/html'}),slug(site.name)+'.html')}
+function webToApk(){if(!site)return toast('Gera um site primeiro');go('apk');$('#apkSrc').value='site:'+site.id;$('#apkName').value=site.name.split(/[,.]/)[0].slice(0,30)}
+function webToPdf(){if(!site)return toast('Gera um site primeiro');const d=new DOMParser().parseFromString(site.html,'text/html');d.querySelectorAll('script,style,nav,svg').forEach(x=>x.remove());
+  go('pdf');showDoc(d.body.innerText.replace(/\n{3,}/g,'\n\n').trim(),site.name)}
+
+/* ============ IMAGES UI ============ */
+let gal=store.get('gal',[]);
+function drawGal(){$('#gal').innerHTML=gal.map((g,i)=>`<figure><img src="${g.src}" alt=""><figcaption><button class="btn s" onclick="dlImg(${i})">⬇</button><button class="btn s" onclick="rmImg(${i})">✕</button></figcaption></figure>`).join('')}
+async function dlImg(i){const b=await (await fetch(gal[i].src)).blob();saveBlob(b,'lumin-'+slug(gal[i].p)+'.jpg')}
+function rmImg(i){gal.splice(i,1);store.set('gal',gal);drawGal()}
+async function imgGen(){
+  let p=$('#imgIn').value.trim();if(!p)return toast('Descreve a imagem');
+  const [w,h]=$('#imgSize').value.split('x').map(Number);$('#imgGo').disabled=true;
+  const fig=document.createElement('figure');fig.innerHTML='<div class="ld">a imaginar…</div>';$('#gal').prepend(fig);
+  try{
+    if($('#imgEnh').checked&&S.key){fig.firstChild.textContent='a melhorar prompt…';try{p=(await ai([{role:'system',content:'Transforma o pedido num prompt de imagem em inglês, detalhado, máx 60 palavras. Devolve só o prompt.'},{role:'user',content:p}],{temperature:.7,max:200})).trim()}catch(e){}}
+    const style=$('#imgStyle').value;if(style)p+=', '+style;
+    imgWaitCb=s=>fig.firstChild.textContent='limite gratuito: '+s+' s… (põe chave Pollinations para ser instantâneo)';
+    fig.firstChild.textContent='a gerar…';
+    const blob=await genImage(p,w,h);const src=await compress(blob,900);
+    gal.unshift({src,p:$('#imgIn').value.trim()});gal=gal.slice(0,24);store.set('gal',gal);drawGal();
+  }catch(e){fig.innerHTML='<div class="ld bad">'+esc(e.message)+'</div>'}
+  imgWaitCb=null;$('#imgGo').disabled=false;
+}
+function compress(blob,max){return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};i.src=URL.createObjectURL(blob)})}
+$('#imgGo').onclick=imgGen;
+$('#imgNote').textContent=S.pkey?'':'Sem chave Pollinations: 1 imagem a cada ~45 s.';
+
+/* ============ STORIES ============ */
+let story=null;
+async function storyGen(){
+  const p=$('#stIn').value.trim();if(!p)return toast('Sobre o que é a história?');
+  const n=+$('#stLen').value,age=$('#stAge').value;$('#stGo').disabled=true;$('#stStatus').textContent='a escrever…';$('#stOut').innerHTML='';
+  try{
+    const out=await ai([{role:'system',content:'És um autor premiado de histórias em português de Portugal. Devolves só JSON válido.'},
+      {role:'user',content:`Escreve uma história para ${age} sobre: ${p}. ${n} capítulos, cada um com 2-4 parágrafos ricos. Formato JSON: {"title":"...","style":"art style in English for illustrations, consistent","chapters":[{"title":"...","text":"parágrafos separados por \\n\\n","image":"English illustration prompt describing the scene and main characters consistently"}]}`}],{temperature:.9,max:7000,onToken:(_,a)=>$('#stStatus').textContent='a escrever… '+a.length+' caracteres'});
+    story=jsonFrom(out);story.imgs=[];drawStory();$('#stPdf').disabled=$('#stRead').disabled=false;
+    $('#stStatus').textContent='a ilustrar…';
+    for(let i=0;i<story.chapters.length;i++){
+      const holder=$('#sti'+i);imgWaitCb=s=>{holder.textContent='ilustração '+(i+1)+' em '+s+' s…'};
+      try{const b=await genImage(story.chapters[i].image+', '+(story.style||'storybook illustration'),1024,768);story.imgs[i]=await compress(b,1000);holder.innerHTML=`<img src="${story.imgs[i]}">`}catch(e){holder.textContent='(sem ilustração: '+e.message+')'}
+    }
+    imgWaitCb=null;$('#stStatus').textContent='✓ história pronta';
+    const lib=store.get('stories',[]);lib.unshift({title:story.title,chapters:story.chapters});store.set('stories',lib.slice(0,10));
+  }catch(e){$('#stStatus').textContent='';toast(e.message,5000)}
+  $('#stGo').disabled=false;
+}
+function drawStory(){$('#stOut').innerHTML=`<h1>${esc(story.title)}</h1>`+story.chapters.map((c,i)=>`<h3>${i+1}. ${esc(c.title)}</h3><div class="mut" id="sti${i}">ilustração pendente…</div>${c.text.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}`).join('')}
+$('#stGo').onclick=storyGen;
+$('#stRead').onclick=()=>story&&speak(story.title+'. '+story.chapters.map(c=>c.title+'. '+c.text).join(' '));
+$('#stPdf').onclick=()=>{if(!story)return;const doc=newDoc();let y=pdfTitle(doc,story.title);
+  story.chapters.forEach((c,i)=>{if(i>0||y>60){doc.addPage();y=20}
+    if(story.imgs[i]){const W=170,H=W*0.75;doc.addImage(story.imgs[i],'JPEG',20,y,W,H);y+=H+8}
+    y=pdfH(doc,(i+1)+'. '+c.title,y,15);c.text.split(/\n+/).forEach(p=>{y=pdfP(doc,p,y)})});
+  pdfFooter(doc);saveBlob(doc.output('blob'),slug(story.title)+'.pdf')};
+
+/* ============ PDF ============ */
+const latin=s=>String(s).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/…/g,'...').replace(/•/g,'-').replace(/[^\x00-\xFF€]/g,'');
+function newDoc(){return new jspdf.jsPDF({unit:'mm',format:'a4'})}
+function pdfTitle(doc,t){doc.setFillColor(7,7,11);doc.rect(0,0,210,34,'F');doc.setTextColor(160,255,184);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(doc.splitTextToSize(latin(t),170),20,21);doc.setTextColor(20,20,20);return 46}
+function room(doc,y,h){if(y+h>280){doc.addPage();return 20}return y}
+function pdfH(doc,t,y,size=14){y=room(doc,y+2,12);doc.setFont('helvetica','bold');doc.setFontSize(size);const L=doc.splitTextToSize(latin(t),170);doc.text(L,20,y);return y+L.length*size*.45+3}
+function pdfP(doc,t,y,indent=0){doc.setFont('helvetica','normal');doc.setFontSize(11);const L=doc.splitTextToSize(latin(t.replace(/\*\*/g,'')),170-indent);for(const l of L){y=room(doc,y,6);doc.text(l,20+indent,y);y+=5.4}return y+2.5}
+function pdfFooter(doc){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(140);doc.text('Gerado com LUMIN AI · '+new Date().toLocaleDateString('pt-PT'),20,290);doc.text(i+'/'+n,190,290,{align:'right'});doc.setTextColor(20)}}
+function mdToPdf(md,title){const doc=newDoc();let y=pdfTitle(doc,title);
+  md.split('\n').forEach(raw=>{const l=raw.trimEnd();if(!l.trim()){y+=1;return}
+    if(/^#\s/.test(l)&&l.slice(2).trim()===title.trim())return;
+    if(/^#{1,2}\s/.test(l))y=pdfH(doc,l.replace(/^#+\s/,''),y,14);else if(/^#{3,}\s/.test(l))y=pdfH(doc,l.replace(/^#+\s/,''),y,12);
+    else if(/^\s*([-*]|\d+\.)\s/.test(l)){y=pdfP(doc,'•  '.replace('•','-')+l.replace(/^\s*([-*])\s/,'').replace(/^\s*(\d+\.)\s/,'$1 '),y,4);y-=2}
+    else if(/^\|/.test(l)){if(/^\|[\s:-|]+\|$/.test(l))return;y=pdfP(doc,l.split('|').filter(Boolean).map(s=>s.trim()).join('   |   '),y);y-=2}
+    else if(/^---+$/.test(l)){y=room(doc,y,6);doc.setDrawColor(200);doc.line(20,y,190,y);y+=5}
+    else y=pdfP(doc,l,y)});
+  pdfFooter(doc);return doc}
+let docMD='',docTitle='';
+function showDoc(text,title){docMD=text;docTitle=title||(text.match(/^#\s+(.+)/m)||[,'Documento'])[1];
+  $('#pdfOut').style.display='block';$('#pdfOut').innerHTML=text.split('\n').map(l=>/^#\s/.test(l)?`<h1>${esc(l.slice(2))}</h1>`:/^##\s/.test(l)?`<h2>${esc(l.slice(3))}</h2>`:/^###+\s/.test(l)?`<h3>${esc(l.replace(/^#+\s/,''))}</h3>`:l.trim()?`<p>${md(l)}</p>`:'').join('');$('#pdfSave').disabled=false}
+async function pdfGen(){const p=$('#pdfIn').value.trim();if(!p)return toast('Descreve o documento');$('#pdfGo').disabled=true;$('#pdfStatus').textContent='a escrever…';
+  try{const out=await ai([{role:'system',content:sysPrompt('Escreves documentos profissionais em Markdown simples (# título, ## secções, listas com -, tabelas simples). Sem emojis. Usa [campos entre parênteses retos] para dados que não sabes. Nunca inventes dados oficiais, números de contribuinte ou assinaturas.')},{role:'user',content:`Tipo: ${$('#pdfType').value}. Pedido: ${p}`}],{temperature:.6,max:5000,onToken:(_,a)=>showDoc(a)});
+    showDoc(out);$('#pdfStatus').textContent='✓ revê/edita o texto e gera o PDF'}catch(e){$('#pdfStatus').textContent='';toast(e.message,5000)}$('#pdfGo').disabled=false}
+$('#pdfGo').onclick=pdfGen;
+$('#pdfRaw').onclick=()=>{const t=$('#pdfIn').value.trim();if(!t)return;showDoc(t)};
+$('#pdfSave').onclick=()=>{const txt=[...$('#pdfOut').children].map(e=>e.tagName==='H1'?'# '+e.innerText:e.tagName==='H2'?'## '+e.innerText:e.tagName==='H3'?'### '+e.innerText:e.innerText).join('\n');
+  const t=($('#pdfOut').querySelector('h1')||{}).innerText||docTitle||'Documento';saveBlob(mdToPdf(txt,t).output('blob'),slug(t)+'.pdf')};
+
+/* ============ APK FACTORY (GitHub Actions) ============ */
+const gh=(path,opt={})=>fetch('https://api.github.com/repos/'+S.repo+path,{...opt,headers:{Authorization:'Bearer '+S.gh,Accept:'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+function apkPrep(){$('#apkSrc').innerHTML=sites.map(s=>`<option value="site:${s.id}">Site: ${esc(s.name.slice(0,40))}</option>`).join('')+'<option value="paste">Colar HTML</option><option value="url">Envolver um URL (ex.: luminai.pt)</option>';$('#apkSrc').onchange();apkList()}
+$('#apkSrc').onchange=()=>{const v=$('#apkSrc').value;$('#apkHtml').style.display=v==='site:'||v.startsWith('site')?'none':'block';$('#apkHtml').placeholder=v==='url'?'https://…':'Cola aqui o HTML'};
+async function putFile(path,content,msg){let sha;const g=await gh('/contents/'+path);if(g.ok)sha=(await g.json()).sha;
+  const r=await gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:msg,content:b64(content),...(sha?{sha}:{})})});if(!r.ok)throw new Error('GitHub '+r.status+': '+(await r.text()).slice(0,150))}
+$('#apkGo').onclick=async()=>{
+  if(!S.gh||!S.repo){toast('Põe o token GitHub e o repo nas Definições');return go('settings')}
+  const name=$('#apkName').value.trim();if(!name)return toast('Dá um nome à app');
+  const v=$('#apkSrc').value;let html;
+  if(v.startsWith('site:'))html=(sites.find(s=>'site:'+s.id===v)||{}).html;
+  else if(v==='url'){const u=$('#apkHtml').value.trim();if(!/^https?:\/\//.test(u))return toast('URL inválido');html=`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>location.replace(${JSON.stringify(u)})<\/script>`}
+  else html=$('#apkHtml').value;
+  if(!html||html.length<20)return toast('Sem conteúdo');
+  const s=slug(name),id='pt.lumin.apps.'+s.replace(/-/g,'_').replace(/^(\d)/,'a$1');
+  $('#apkGo').disabled=true;$('#apkStatus').textContent='a enviar para o GitHub…';$('#apkOut').innerHTML='';
+  try{
+    await putFile(`factory/${s}/index.html`,html,`LUMIN: site ${name}`);
+    await putFile(`factory/${s}/app.json`,JSON.stringify({name,id,slug:s,version:Date.now()%100000000},null,2),`LUMIN: build APK ${name}`);
+    $('#apkStatus').textContent='a compilar no GitHub (2-4 min)…';
+    const t0=Date.now();
+    while(Date.now()-t0<9*60e3){await sleep(15000);
+      const r=await gh('/releases?per_page=20');if(!r.ok)continue;const rel=(await r.json()).find(x=>x.tag_name.startsWith(s+'-')&&new Date(x.created_at).getTime()>t0-60e3);
+      if(rel&&rel.assets.length){const a=rel.assets[0];$('#apkStatus').textContent='✓ APK pronto';
+        $('#apkOut').innerHTML=`<div class="card"><b>${esc(name)}</b><div class="mut">${(a.size/1048576).toFixed(1)} MB</div><div class="row" style="margin-top:8px"><button class="btn p" onclick="openUrl('${a.browser_download_url}')">⬇ Instalar APK</button></div></div>`;apkList();break}
+      $('#apkStatus').textContent='a compilar no GitHub… '+Math.round((Date.now()-t0)/1000)+' s';
+    }
+  }catch(e){$('#apkStatus').textContent='';toast(e.message,6000)}
+  $('#apkGo').disabled=false;
+};
+async function apkList(){if(!S.gh||!S.repo){$('#apkList').textContent='Configura o GitHub nas Definições.';return}
+  try{const r=await gh('/releases?per_page=30');const j=await r.json();$('#apkList').innerHTML=j.filter(x=>x.assets.length).map(x=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x.name||x.tag_name)}</span><button class="btn s" onclick="openUrl('${x.assets[0].browser_download_url}')">⬇</button></div>`).join('')||'Ainda nenhum.'}catch(e){$('#apkList').textContent='—'}}
+
+/* ============ SETTINGS ============ */
+function fillSettings(){$('#sProv').value=S.prov;$('#sBase').value=S.base;$('#sKey').value=S.key;$('#sModel').value=S.model;$('#sPKey').value=S.pkey;$('#sRepo').value=S.repo;$('#sGh').value=S.gh;$('#sName').value=S.name;$('#sSys').value=S.sys;$('#sHome').style.display=N&&N.openHomeSettings?'inline-flex':'none';keyHint()}
+function keyHint(){const p=PRESETS[$('#sProv').value];$('#sRes').innerHTML=p.key?`<a href="#" onclick="openUrl('${p.key}');return false">obter chave</a>`:''}
+$('#sProv').onchange=()=>{const p=PRESETS[$('#sProv').value];$('#sBase').value=p.base;$('#sModel').value=p.model;keyHint()};
+function readSettings(){S={prov:$('#sProv').value,base:$('#sBase').value.trim(),key:$('#sKey').value.trim(),model:$('#sModel').value.trim()||(PRESETS[$('#sProv').value]||{}).model||'',pkey:$('#sPKey').value.trim(),repo:$('#sRepo').value.trim(),gh:$('#sGh').value.trim(),name:$('#sName').value.trim(),sys:$('#sSys').value.trim()}}
+$('#sSave').onclick=()=>{readSettings();store.set('settings',S);renderHome();tick();toast('Guardado');$('#imgNote').textContent=S.pkey?'':'Sem chave Pollinations: 1 imagem a cada ~45 s.'};
+$('#sLoad').onclick=async()=>{readSettings();try{const r=await fetch(S.base.replace(/\/$/,'')+'/models',{headers:S.key?{Authorization:'Bearer '+S.key}:{}});const j=await r.json();const ids=(j.data||j).map(m=>m.id||m.name).filter(Boolean);$('#modelList').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');$('#sRes').textContent=ids.length+' modelos — toca no campo Modelo'}catch(e){$('#sRes').textContent='erro: '+e.message}};
+$('#sTest').onclick=async()=>{readSettings();$('#sRes').textContent='a testar…';try{const t=await ai([{role:'user',content:'Responde só: LUMIN online'}],{max:20});$('#sRes').innerHTML='<span class="ok">✓ '+esc(t.slice(0,40))+'</span>'}catch(e){$('#sRes').innerHTML='<span class="bad">'+esc(e.message.slice(0,90))+'</span>'}};
+$('#sHome').onclick=()=>N&&N.openHomeSettings();
+
+/* ============ FILMES (Internet Archive, domínio público) ============ */
+const FM_CATS=[['Populares','collection:feature_films'],['Comédia','collection:Comedy_Films'],['Terror & Sci-Fi','collection:SciFi_Horror'],['Animação','collection:animationandcartoons'],['Cinema mudo','collection:silent_films'],['Séries TV','collection:classic_tv'],['Westerns','collection:feature_films AND subject:western'],['Crime','collection:feature_films AND (subject:crime OR subject:noir)']];
+const FM_BLOCK=/sex|nud|erot|xxx|porn|rarbg|yify|1080p|720p|bluray|blu-ray|torrent/i;
+let fm={cat:0,q:'',page:1,inited:false},fmTrack=null;
+function filmsInit(){if(fm.inited)return;fm.inited=true;
+  $('#fmCats').innerHTML=FM_CATS.map((c,i)=>`<span class="chip${i?'':' on'}" data-i="${i}">${c[0]}</span>`).join('');
+  $$('#fmCats .chip').forEach(c=>c.onclick=()=>{$$('#fmCats .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fm.cat=+c.dataset.i;fm.q='';$('#fmQ').value='';fmLoad(true)});
+  fmLoad(true);fmCont();}
+$('#fmSearch').onsubmit=e=>{e.preventDefault();fm.q=$('#fmQ').value.trim();fmLoad(true)};
+$('#fmMore').onclick=()=>{fm.page++;fmLoad(false)};
+async function fmLoad(reset){
+  if(reset){fm.page=1;$('#fmGrid').innerHTML='<div class="mut">a carregar…</div>'}
+  let q='mediatype:movies AND ('+FM_CATS[fm.cat][1]+')';
+  if(fm.q)q='mediatype:movies AND (collection:feature_films OR collection:classic_tv OR collection:animationandcartoons OR collection:silent_films OR collection:Comedy_Films OR collection:SciFi_Horror) AND (title:('+fm.q.replace(/[():"]/g,' ')+') OR creator:('+fm.q.replace(/[():"]/g,' ')+'))';
+  const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&fl[]=year&fl[]=runtime&rows=36&page='+fm.page+'&sort[]=downloads+desc&output=json';
+  try{const j=await (await fetch(u)).json();const docs=j.response.docs.filter(d=>!FM_BLOCK.test(d.identifier+' '+d.title));
+    const html=docs.map(d=>posterHTML(d.identifier,d.title,d.year)).join('');
+    if(reset)$('#fmGrid').innerHTML=html||'<div class="mut">Nada encontrado.</div>';else $('#fmGrid').insertAdjacentHTML('beforeend',html);
+    $('#fmMore').style.display=j.response.numFound>fm.page*36?'inline-flex':'none';
+  }catch(e){$('#fmGrid').innerHTML='<div class="bad">Sem ligação ao catálogo.</div>'}}
+function posterHTML(id,title,year){const t=String(title||id).replace(/\s+/g,' ');const p=store.get('fmpos',{})[id];
+  return `<button class="poster" onclick='playFilm(${JSON.stringify(id)},${JSON.stringify(t).replace(/'/g,"&#39;")})'><div class="im" style="background-image:url(https://archive.org/services/img/${encodeURIComponent(id)})">${p&&p.d?`<div class="bar" style="width:${Math.min(100,p.t/p.d*100)}%"></div>`:''}</div><b>${esc(t)}</b><span class="mut">${esc(year||'')}</span></button>`}
+function fmCont(){const pos=store.get('fmpos',{});const ids=Object.entries(pos).filter(([,p])=>p.t>30&&p.t<p.d-60).sort((a,b)=>b[1].at-a[1].at).slice(0,6);
+  $('#fmCont').innerHTML=ids.length?'<div class="sec">Continuar a ver</div><div class="posters">'+ids.map(([id,p])=>posterHTML(id,p.title,'')).join('')+'</div><div class="sec">Catálogo</div>':''}
+let curFilm=null;
+async function playFilm(id,title){
+  curFilm={id,title};$('#plTitle').textContent=title;$('#plInfo').textContent='a carregar…';$('#plDesc').textContent='';$('#player').classList.add('on');
+  const v=$('#plVideo');v.removeAttribute('src');[...v.querySelectorAll('track')].forEach(t=>t.remove());$('#plSubEn').disabled=$('#plSubPt').disabled=true;fmTrack=null;
+  try{const m=await (await fetch('https://archive.org/metadata/'+encodeURIComponent(id))).json();
+    const files=m.files||[];const pick=fmts=>files.find(f=>fmts.includes(f.format));
+    const f=pick(['h.264','h.264 IA','MPEG4'])||pick(['512Kb MPEG4'])||files.find(f=>/\.mp4$/i.test(f.name))||pick(['Ogg Video']);
+    if(!f){$('#plInfo').textContent='Este título não tem vídeo compatível.';return}
+    v.src='https://archive.org/download/'+encodeURIComponent(id)+'/'+f.name.split('/').map(encodeURIComponent).join('/');
+    const saved=store.get('fmpos',{})[id];v.onloadedmetadata=()=>{if(saved&&saved.t<v.duration-60)v.currentTime=saved.t;$('#plInfo').textContent=f.size?(f.size/1048576|0)+' MB':''};
+    v.play().catch(()=>{});
+    const d=m.metadata||{};$('#plDesc').innerHTML=esc(String(Array.isArray(d.description)?d.description[0]:d.description||'').replace(/<[^>]+>/g,' ').slice(0,600));
+    const srt=files.find(f=>/\.srt$/i.test(f.name));
+    if(srt){const su='https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(srt.name);let txt='';
+      try{txt=N&&N.fetchText?N.fetchText(su):await (await fetch(su)).text()}catch(e){}
+      if(txt){curFilm.cues=parseSRT(txt);$('#plSubEn').disabled=$('#plSubPt').disabled=!curFilm.cues.length}}
+    else $('#plSubPt').title='sem legendas originais';
+  }catch(e){$('#plInfo').textContent='Erro: '+e.message}}
+function parseSRT(t){return t.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.trim().split('\n');const i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
+  const [a,z]=l[i].split('-->').map(s=>{const m=s.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/);return m?(+m[1])*3600+(+m[2])*60+(+m[3])+parseFloat('0.'+m[4]):0});
+  return {s:a,e:z,t:l.slice(i+1).join('\n')}}).filter(c=>c&&c.t)}
+function subsTrack(label){const v=$('#plVideo');[...v.textTracks].forEach(t=>t.mode='disabled');const tr=v.addTextTrack('subtitles',label,'pt');tr.mode='showing';return tr}
+$('#plSubEn').onclick=()=>{if(!curFilm.cues)return;const tr=subsTrack('Original');curFilm.cues.forEach(c=>tr.addCue(new VTTCue(c.s,c.e,c.t)))};
+$('#plSubOff').onclick=()=>[...$('#plVideo').textTracks].forEach(t=>t.mode='disabled');
+$('#plSubPt').onclick=async()=>{if(!curFilm.cues)return;const tr=subsTrack('Português');const vc=curFilm.cues.map(c=>{const x=new VTTCue(c.s,c.e,c.t);tr.addCue(x);return x});
+  $('#plSubPt').disabled=true;const id=curFilm.id;const v=$('#plVideo');
+  let start=Math.max(0,curFilm.cues.findIndex(c=>c.e>v.currentTime));const order=[...Array(vc.length).keys()].slice(start).concat([...Array(start).keys()]);
+  for(let k=0;k<order.length&&curFilm&&curFilm.id===id;k+=60){const idx=order.slice(k,k+60);$('#plInfo').textContent='a traduzir legendas '+Math.round(k/order.length*100)+'%';
+    try{const out=await ai([{role:'system',content:'Traduz legendas de filme para português de Portugal. Mantém a numeração. Devolve só as linhas no formato N|texto.'},{role:'user',content:idx.map(i=>i+'|'+curFilm.cues[i].t.replace(/\n/g,' ')).join('\n')}],{temperature:.2,max:4000});
+      out.split('\n').forEach(l=>{const m=l.match(/^\s*(\d+)\s*\|\s*(.+)/);if(m&&vc[+m[1]])vc[+m[1]].text=m[2]})}catch(e){$('#plInfo').textContent='tradução parou: '+e.message.slice(0,60);break}}
+  if(curFilm&&curFilm.id===id&&!/parou/.test($('#plInfo').textContent))$('#plInfo').textContent='✓ legendas PT'};
+$('#plVideo').ontimeupdate=()=>{const v=$('#plVideo');if(!curFilm||!v.duration||Math.floor(v.currentTime)%5)return;const p=store.get('fmpos',{});p[curFilm.id]={t:v.currentTime,d:v.duration,title:curFilm.title,at:Date.now()};store.set('fmpos',p)};
+function closePlayer(){const v=$('#plVideo');v.pause();$('#player').classList.remove('on');curFilm=null;fmCont()}
+
+/* ============ EMERGÊNCIA ============ */
+const SOS_NUMS=[['Emergência (INEM, bombeiros, polícia)','112','112'],['SNS 24 — saúde','808242424','808 24 24 24'],['Centro Antivenenos (CIAV)','800250250','800 250 250'],['SOS Criança','116111','116 111'],['Apoio vítimas de violência doméstica','800202148','800 202 148']];
+const SOS_GUIDES=[
+ ['❤️ Paragem cardíaca (adulto)',`<ol><li>Garante a tua segurança. Toca e chama alto: "Está bem?"</li><li>Se não responde e não respira normalmente: liga <b>112</b> em alta voz.</li><li>Compressões no centro do peito: 5–6 cm de profundidade, <b>100–120 por minuto</b>, sem parar.</li><li>Se souberes: 30 compressões + 2 insuflações. Se não, só compressões.</li><li>Se houver DAE (desfibrilhador), liga-o e segue as instruções de voz.</li><li>Não pares até chegar ajuda ou a pessoa reagir.</li></ol>`],
+ ['😮‍💨 Engasgamento',`<ol><li>Se tosse com força: incentiva a tossir.</li><li>Se não consegue tossir/falar: inclina para a frente e dá até <b>5 pancadas</b> entre as omoplatas.</li><li>Depois até <b>5 compressões abdominais</b> (Heimlich): por trás, punho acima do umbigo, puxar para dentro e para cima.</li><li>Alterna 5+5. Se ficar inconsciente: 112 e inicia compressões.</li></ol>`],
+ ['🩸 Hemorragia grave',`<ol><li>Liga 112.</li><li>Pressão direta e firme sobre a ferida com pano limpo, sem largar.</li><li>Se encharcar, põe mais pano por cima — não retires o primeiro.</li><li>Deita a pessoa e mantém-na quente.</li></ol>`],
+ ['🔥 Queimaduras',`<ol><li>Arrefece com água corrente fresca (não gelada) durante <b>20 minutos</b>.</li><li>Tira anéis/relógios antes de inchar. Não rebentes bolhas.</li><li>Cobre com película aderente ou pano limpo. Nada de pasta de dentes, manteiga ou gelo.</li><li>Queimaduras grandes, na cara, mãos ou genitais, ou em crianças: 112.</li></ol>`],
+ ['🧠 AVC — sinais (F.A.S.T.)',`<ul><li><b>Face</b> descaída de um lado</li><li><b>Braço</b> sem força</li><li><b>Fala</b> arrastada ou confusa</li><li><b>Tempo</b>: liga 112 já e anota a hora de início dos sintomas.</li></ul>`],
+ ['🔌 Apagão',`<ul><li>Usa lanterna, não velas (risco de incêndio).</li><li>Desliga aparelhos para evitar picos quando a luz voltar; deixa uma luz ligada para saberes.</li><li>Frigorífico fechado mantém frio ~4 h; congelador cheio ~48 h.</li><li>Rádio a pilhas para informações oficiais. Poupa bateria do telemóvel (modo poupança, brilho baixo).</li><li>Nunca uses geradores ou grelhadores dentro de casa (monóxido de carbono).</li></ul>`],
+ ['🌍 Sismo',`<ul><li>Durante: <b>Baixar, Proteger, Aguardar</b> — debaixo de mesa forte, longe de janelas.</li><li>Na rua: afasta-te de prédios, postes e cabos.</li><li>Depois: sai com calma pelas escadas, nunca elevador. Fecha gás e eletricidade. Conta com réplicas.</li></ul>`],
+ ['🔥 Incêndio',`<ul><li>Sai logo e liga 112. Fecha portas atrás de ti.</li><li>Fumo: desloca-te agachado, pano húmido na boca.</li><li>Antes de abrir uma porta, toca-lhe com as costas da mão — se quente, não abras.</li><li>Roupa a arder: parar, deitar e rolar.</li></ul>`],
+ ['🌊 Cheias',`<ul><li>Vai para pisos altos. Desliga a eletricidade se for seguro.</li><li>Nunca atravesses água corrente a pé ou de carro — 30 cm arrastam um carro.</li><li>Evita contacto com a água (contaminada, pode ter corrente).</li></ul>`],
+ ['🎒 Kit de emergência (72 h)',`<ul><li>Água: 3 L por pessoa/dia · comida enlatada e abre-latas</li><li>Lanterna, rádio e pilhas · powerbank carregado</li><li>Kit de primeiros socorros e medicação habitual</li><li>Documentos em saco estanque, dinheiro em notas</li><li>Apito, manta térmica, roupa quente, canivete</li></ul>`]];
+let sosInited=false,torchOn=false,morseT=null,siren=null,gps=null;
+function sosInit(){if(sosInited)return;sosInited=true;
+  $('#sosNums').innerHTML=SOS_NUMS.map(([n,t,d])=>`<div class="numrow"><span>${n}<br><span class="mut">${d}</span></span><button class="btn s p" onclick="phone('${t}')">📞</button></div>`).join('');
+  $('#sosGuides').innerHTML=SOS_GUIDES.map(([t,h])=>`<details class="guide"><summary>${t}</summary>${h}</details>`).join('');
+  const c=store.get('soscontact',{});$('#sosName').value=c.n||'';$('#sosNum').value=c.t||'';
+  $('#sosName').onchange=$('#sosNum').onchange=()=>store.set('soscontact',{n:$('#sosName').value,t:$('#sosNum').value});
+  if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{gps=p.coords;$('#sosCoords').textContent=gps.latitude.toFixed(5)+', '+gps.longitude.toFixed(5)+' ±'+Math.round(gps.accuracy)+'m'},()=>{$('#sosCoords').textContent='GPS sem permissão'},{enableHighAccuracy:true});
+  const ori=e=>{let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);if(h==null)return;$('#needle').style.transform=`rotate(${-h}deg)`;$('#heading').textContent=Math.round(h)+'° '+['N','NE','E','SE','S','SO','O','NO'][Math.round(h/45)%8]};
+  window.addEventListener('deviceorientationabsolute',ori);window.addEventListener('deviceorientation',ori);}
+$('#sosLoc').onclick=()=>{const send=c=>{const link='https://maps.google.com/?q='+c.latitude.toFixed(6)+','+c.longitude.toFixed(6);sms($('#sosNum').value.replace(/\s/g,''),'SOS! Preciso de ajuda. Estou aqui: '+link)};
+  if(gps)return send(gps);toast('A obter localização…');navigator.geolocation.getCurrentPosition(p=>send(p.coords),()=>toast('Sem GPS — liga 112'),{enableHighAccuracy:true,timeout:15000})};
+function torch(on){torchOn=on;$('#sosTorch').classList.toggle('on',on);if(N&&N.torch)return N.torch(on);document.body.style.background=on?'#fff':''}
+$('#sosTorch').onclick=()=>{if(morseT){clearTimeout(morseT);morseT=null;$('#sosMorse').classList.remove('on')}torch(!torchOn)};
+$('#sosMorse').onclick=()=>{if(morseT){clearTimeout(morseT);morseT=null;torch(false);$('#sosMorse').classList.remove('on');return}$('#sosMorse').classList.add('on');
+  const u=250,seq=[1,1,1,3,3,3,1,1,1];let i=0;const step=()=>{const d=seq[i%9]*u;torch(true);N&&N.vibrate&&N.vibrate(d);morseT=setTimeout(()=>{torch(false);morseT=setTimeout(()=>{i++;step()},(i%9===8?7:(i%3===2?3:1))*u)},d)};step()};
+$('#sosSiren').onclick=()=>{if(siren){siren.stop();siren=null;$('#sosSiren').classList.remove('on');return}
+  const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+  o.type='sawtooth';o.frequency.value=900;l.frequency.value=1.5;lg.gain.value=400;l.connect(lg);lg.connect(o.frequency);o.connect(g);g.gain.value=.9;g.connect(ac.destination);o.start();l.start();
+  siren={stop:()=>{o.stop();l.stop();ac.close()}};$('#sosSiren').classList.add('on')};
+$('#sosAsk').onsubmit=async e=>{e.preventDefault();const q=$('#sosQ').value.trim();if(!q)return;$('#sosA').textContent='…';
+  try{await ai([{role:'system',content:sysPrompt('Responde a dúvidas de emergência e primeiros socorros com passos curtos e numerados, baseados em orientações do INEM/ERC. Se houver risco de vida, começa por "Liga 112 agora".')},{role:'user',content:q}],{onToken:(_,a)=>$('#sosA').textContent=a,max:800})}catch(x){$('#sosA').textContent='Sem internet/IA. Usa os guias offline acima ou liga 112.'}};
+
+/* ============ MONEY ============ */
+let moneyInited=false,fx=null,coins=[];
+async function moneyInit(){if(moneyInited)return;moneyInited=true;
+  try{fx=await (await fetch('https://api.frankfurter.dev/v1/latest?base=EUR')).json();fx.rates.EUR=1;
+    const cs=Object.keys(fx.rates).sort();const o=cs.map(c=>`<option>${c}</option>`).join('');$('#fxFrom').innerHTML=o;$('#fxTo').innerHTML=o;$('#fxFrom').value='EUR';$('#fxTo').value='USD';
+    $('#fxDate').textContent='Taxas BCE de '+fx.date;fxCalc()}catch(e){$('#fxOut').textContent='sem ligação'}
+  loadCrypto()}
+function fxCalc(){if(!fx)return;const a=parseFloat($('#fxAmt').value.replace(',','.'))||0;const r=a/fx.rates[$('#fxFrom').value]*fx.rates[$('#fxTo').value];$('#fxOut').textContent=r.toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+$('#fxTo').value}
+$('#fxAmt').oninput=$('#fxFrom').onchange=$('#fxTo').onchange=fxCalc;
+async function loadCrypto(){$('#cryptoList').textContent='a carregar…';
+  try{coins=await (await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=25&sparkline=true&price_change_percentage=24h,7d')).json();
+    $('#cryptoList').innerHTML=coins.map((c,i)=>{const p=c.price_change_percentage_24h||0;return `<button class="coin" onclick="coinInfo(${i})"><img src="${c.image}" alt=""><span class="n"><b>${esc(c.name)}</b><br><span class="mut">${c.symbol.toUpperCase()}</span></span>${spark(c.sparkline_in_7d&&c.sparkline_in_7d.price)}<span class="p">${fmtEur(c.current_price)}<br><span class="${p>=0?'ok':'bad'}">${p>=0?'+':''}${p.toFixed(2)}%</span></span></button>`}).join('')
+  }catch(e){$('#cryptoList').innerHTML='<span class="bad">CoinGecko sem resposta (limite?). Tenta ⟳ daqui a 1 min.</span>'}}
+const fmtEur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR',maximumFractionDigits:v<1?6:2});
+function spark(a){if(!a||!a.length)return'';const mn=Math.min(...a),mx=Math.max(...a),w=70,h=26;const pts=a.filter((_,i)=>i%4===0).map((v,i,arr)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}"><polyline fill="none" stroke="${a[a.length-1]>=a[0]?'#a0ffb8':'#ff7a8a'}" stroke-width="1.5" points="${pts}"/></svg>`}
+async function coinInfo(i){const c=coins[i];const b=$('#coinBox');b.style.display='block';b.scrollIntoView({behavior:'smooth'});
+  b.innerHTML=`<div class="row"><img src="${c.image}" width="32"><b style="font-size:18px">${esc(c.name)}</b></div><div class="big">${fmtEur(c.current_price)}</div>
+  <div class="mut">24h: ${(c.price_change_percentage_24h||0).toFixed(2)}% · 7d: ${(c.price_change_percentage_7d_in_currency||0).toFixed(2)}% · máx. histórico ${fmtEur(c.ath)} · cap. ${(c.market_cap/1e9).toFixed(1)} mil M€</div><div id="coinAI" style="white-space:pre-wrap;margin-top:10px;line-height:1.5"></div><button class="btn s" id="coinBtn" style="margin-top:8px">✦ Análise IA</button>`;
+  $('#coinBtn').onclick=async()=>{$('#coinBtn').remove();try{await ai([{role:'system',content:sysPrompt('És analista de mercados. Explica de forma educativa e equilibrada, com cenários otimista/base/pessimista e riscos. Nunca prometas ganhos nem dês ordens de compra/venda. Termina com: "Isto não é aconselhamento financeiro."')},{role:'user',content:`Analisa ${c.name} (${c.symbol}) com estes dados: preço ${c.current_price}€, 24h ${c.price_change_percentage_24h}%, 7d ${c.price_change_percentage_7d_in_currency}%, ATH ${c.ath}€ (${c.ath_change_percentage}% abaixo), market cap rank ${c.market_cap_rank}, preços 7d (amostra): ${(c.sparkline_in_7d.price||[]).filter((_,i)=>i%24===0).map(x=>x.toFixed(2)).join(', ')}`}],{onToken:(_,a)=>$('#coinAI').textContent=a,max:900})}catch(e){$('#coinAI').textContent=e.message}}}
+
+/* ============ EMENTAS ============ */
+let menuData=null;
+$('#mnGo').onclick=async()=>{const bud=$('#mnBud').value,ppl=$('#mnPpl').value,pref=$('#mnPref').value;$('#mnGo').disabled=true;$('#mnStatus').textContent='a planear…';$('#mnOut').innerHTML='';
+  try{const out=await ai([{role:'system',content:'És nutricionista e cozinheiro de família em Portugal. Usas preços médios de supermercados portugueses (Continente, Pingo Doce, Lidl) atuais. Devolves só JSON válido.'},
+    {role:'user',content:`Ementa de 7 dias (almoço e jantar) para ${ppl} pessoas com orçamento total de ${bud}€ para a semana. Preferências: ${pref||'nenhuma'}. Aproveita sobras e ingredientes comuns. JSON: {"dias":[{"dia":"Segunda","almoco":"…","jantar":"…"}],"lista":[{"item":"…","qtd":"…","preco":0.0,"seccao":"Talho|Peixaria|Frutas e legumes|Mercearia|Laticínios|Padaria|Congelados|Outros"}],"total":0.0,"dicas":["…"]}`}],{temperature:.7,max:4000,onToken:(_,a)=>$('#mnStatus').textContent='a planear… '+a.length});
+    menuData=jsonFrom(out);drawMenu();store.set('menu',menuData);$('#mnStatus').textContent='✓ total estimado '+Number(menuData.total||menuData.lista.reduce((s,x)=>s+(+x.preco||0),0)).toFixed(2)+' €';$('#mnPdf').disabled=$('#mnShare').disabled=false;
+  }catch(e){$('#mnStatus').textContent='';toast(e.message,5000)}$('#mnGo').disabled=false};
+function drawMenu(){const d=menuData;const secs={};d.lista.forEach((x,i)=>(secs[x.seccao||'Outros']=secs[x.seccao||'Outros']||[]).push([x,i]));const chk=store.get('menuchk',{});
+  $('#mnOut').innerHTML=d.dias.map(x=>`<div class="day"><b>${esc(x.dia)}</b><div class="mut">☀️ ${esc(x.almoco)}</div><div class="mut">🌙 ${esc(x.jantar)}</div></div>`).join('')+
+  '<div class="sec">Lista de compras</div><div class="card shop">'+Object.entries(secs).map(([s,arr])=>`<b>${esc(s)}</b>`+arr.map(([x,i])=>`<label><input type="checkbox" data-i="${i}" ${chk[i]?'checked':''}> ${esc(x.item)} · ${esc(x.qtd||'')} <span class="mut" style="margin-left:auto">${(+x.preco||0).toFixed(2)}€</span></label>`).join('')).join('')+'</div>'+
+  (d.dicas?'<div class="sec">Dicas</div><div class="card mut">'+d.dicas.map(esc).join('<br>')+'</div>':'');
+  $$('#mnOut input[type=checkbox]').forEach(c=>c.onchange=()=>{const k=store.get('menuchk',{});k[c.dataset.i]=c.checked;store.set('menuchk',k)})}
+const menuText=()=>'# Ementa da semana\n\n'+menuData.dias.map(x=>`## ${x.dia}\n- Almoço: ${x.almoco}\n- Jantar: ${x.jantar}`).join('\n\n')+'\n\n## Lista de compras\n'+menuData.lista.map(x=>`- ${x.item} (${x.qtd||''}) — ${(+x.preco||0).toFixed(2)}€`).join('\n')+`\n\nTotal estimado: ${Number(menuData.total||0).toFixed(2)}€`;
+$('#mnPdf').onclick=()=>saveBlob(mdToPdf(menuText(),'Ementa da semana').output('blob'),'ementa-semana.pdf');
+$('#mnShare').onclick=()=>{const t='Lista de compras LUMIN:\n'+menuData.lista.map(x=>'☐ '+x.item+' '+(x.qtd||'')).join('\n');if(N&&N.share)N.share(t);else if(navigator.share)navigator.share({text:t});else{navigator.clipboard.writeText(t);toast('Copiado')}};
+if(store.get('menu',null)){menuData=store.get('menu');drawMenu();$('#mnPdf').disabled=$('#mnShare').disabled=false}
+
+/* ============ MUSIC (letra + acordes + instrumental gerado no telemóvel) ============ */
+let song=null,muCtx=null;
+const NOTE={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+function chordNotes(ch){const m=String(ch).match(/^([A-G][#b]?)(m(?!aj))?(7|maj7)?/);if(!m)return[0,4,7].map(x=>x+57);const r=NOTE[m[1]],min=!!m[2];const iv=[0,min?3:4,7];if(m[3]==='7')iv.push(10);if(m[3]==='maj7')iv.push(11);return iv.map(x=>48+r+x)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function renderSong(ctx,s){const bpm=+s.bpm||100,beat=60/bpm,bars=s.progressao.length*4,t0=0.05,style=$('#muStyle').value;const master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination);
+  const verb=ctx.createConvolver();const len=ctx.sampleRate*1.8,ir=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}verb.buffer=ir;const vg=ctx.createGain();vg.gain.value=.25;verb.connect(vg);vg.connect(master);
+  const noise=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate);noise.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1);
+  const tone=(f,st,d,type,vol,dest=master)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(vol,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+d);o.connect(g);g.connect(dest);g.connect(verb);o.start(st);o.stop(st+d+.05)};
+  const kick=st=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,st);o.frequency.exponentialRampToValueAtTime(40,st+.15);g.gain.setValueAtTime(1,st);g.gain.exponentialRampToValueAtTime(.001,st+.3);o.connect(g);g.connect(master);o.start(st);o.stop(st+.3)};
+  const hat=(st,v=.15,d=.05)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,st);g.gain.exponentialRampToValueAtTime(.001,st+d);s.connect(f);f.connect(g);g.connect(master);s.start(st);s.stop(st+d)};
+  const lead=style.includes('rock')?'sawtooth':style.includes('lo-fi')||style.includes('balada')||style.includes('fado')?'triangle':'square';
+  for(let rep=0;rep<2;rep++)s.progressao.forEach((ch,ci)=>{const bar0=t0+(rep*s.progressao.length+ci)*4*beat;const ns=chordNotes(ch);
+    ns.forEach(n=>tone(hz(n+12),bar0,4*beat*.95,'triangle',.08));tone(hz(ns[0]-12),bar0,beat*1.8,'sine',.35);tone(hz(ns[0]-12),bar0+2*beat,beat*1.8,'sine',.3);
+    for(let b=0;b<4;b++){const st=bar0+b*beat;if(b%2===0||style.includes('reggaeton')&&b===3)kick(st);if(b%2===1)hat(st,.35,.18);hat(st+beat/2);if(!style.includes('lo-fi'))hat(st)}
+    for(let k=0;k<8;k++){if(Math.random()<.35)continue;const n=ns[(k+ci+rep)%ns.length]+24;tone(hz(n),bar0+k*beat/2,beat*.45,lead,.05)}});
+  return (2*s.progressao.length*4)*beat+1.5}
+$('#muGo').onclick=async()=>{const p=$('#muIn').value.trim();if(!p)return toast('Sobre o que é a música?');$('#muGo').disabled=true;$('#muStatus').textContent='a compor…';$('#muOut').innerHTML='';
+  try{const out=await ai([{role:'system',content:'És compositor e letrista português. Devolves só JSON válido.'},{role:'user',content:`Compõe uma música original em português de Portugal, estilo ${$('#muStyle').value}, sobre: ${p}. JSON: {"titulo":"…","bpm":100,"tom":"C","progressao":["C","G","Am","F"],"letra":"[Verso 1]\\n…\\n\\n[Refrão]\\n…","notas":"como cantar / dinâmica"}`}],{temperature:.9,max:2500});
+    song=jsonFrom(out);if(!Array.isArray(song.progressao)||!song.progressao.length)song.progressao=['C','G','Am','F'];
+    $('#muOut').innerHTML=`<h2 style="margin:6px 0">${esc(song.titulo)}</h2><div class="mut">${esc(song.tom||'')} · ${song.bpm} BPM · ${song.progressao.map(esc).join(' – ')}</div>
+      <div class="row" style="margin:10px 0"><button class="btn p" id="muPlay">▶ Instrumental</button><button class="btn" id="muWav">⬇ WAV</button><button class="btn" id="muSing">🗣 Ler letra</button><button class="btn" id="muTxt">⬇ Letra</button></div>
+      <div class="lyrics">${esc(song.letra)}</div><div class="mut" style="margin-top:6px">${esc(song.notas||'')}</div>`;
+    $('#muStatus').textContent='✓ composta';
+    $('#muPlay').onclick=()=>{if(muCtx){muCtx.close();muCtx=null;$('#muPlay').textContent='▶ Instrumental';return}muCtx=new AudioContext();const d=renderSong(muCtx,song);$('#muPlay').textContent='■ Parar';setTimeout(()=>{if(muCtx){muCtx.close();muCtx=null;$('#muPlay').textContent='▶ Instrumental'}},d*1000)};
+    $('#muWav').onclick=async()=>{toast('a gerar WAV…');const bpm=+song.bpm||100,dur=(2*song.progressao.length*4)*(60/bpm)+1.5;const oc=new OfflineAudioContext(2,Math.ceil(44100*dur),44100);renderSong(oc,song);const buf=await oc.startRendering();saveBlob(wav(buf),slug(song.titulo)+'.wav')};
+    $('#muSing').onclick=()=>speak(song.letra.replace(/\[[^\]]+\]/g,''));
+    $('#muTxt').onclick=()=>saveBlob(new Blob([song.titulo+'\n'+song.progressao.join(' - ')+'\n\n'+song.letra],{type:'text/plain'}),slug(song.titulo)+'.txt');
+  }catch(e){$('#muStatus').textContent='';toast(e.message,5000)}$('#muGo').disabled=false};
+function wav(b){const ch=b.numberOfChannels,len=b.length*ch*2+44,ab=new ArrayBuffer(len),v=new DataView(ab);let p=0;const w=s=>{for(const c of s)v.setUint8(p++,c.charCodeAt(0))},u32=x=>{v.setUint32(p,x,true);p+=4},u16=x=>{v.setUint16(p,x,true);p+=2};
+  w('RIFF');u32(len-8);w('WAVE');w('fmt ');u32(16);u16(1);u16(ch);u32(b.sampleRate);u32(b.sampleRate*ch*2);u16(ch*2);u16(16);w('data');u32(b.length*ch*2);
+  const d=[...Array(ch).keys()].map(c=>b.getChannelData(c));for(let i=0;i<b.length;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(p,s<0?s*0x8000:s*0x7fff,true);p+=2}return new Blob([ab],{type:'audio/wav'})}
+
+/* ============ BOOT ============ */
+const EMBED=!!(N&&N.isLauncher&&!N.isLauncher()&&N.hostKey); // dentro do LUMIN Launcher nativo (Estúdio)
+if(EMBED){
+  try{const k=(N.hostKey()||'').trim();if(k&&!S.key){const pv=k.startsWith('gsk_')?'groq':k.startsWith('AIza')?'gemini':k.startsWith('sk-or-')?'openrouter':k.startsWith('sk_')||k.startsWith('pk_')?'pollinations':null;
+    if(pv){S.prov=pv;S.base=PRESETS[pv].base;S.model=PRESETS[pv].model;S.key=k;store.set('settings',S)}}}catch(e){}
+  document.title='LUMIN Estúdio';$('.dock').style.display='none';$('#clock').style.display=$('#date').style.display='none';
+  TOOLS.splice(TOOLS.findIndex(t=>t[2]==='apps'),1);
+}
+renderHome();
+{const h=location.hash.slice(1);if(h&&document.getElementById(h))go(h)}tick();setInterval(tick,10000);drawChat();drawSites();drawGal();$('#ttsBtn').textContent=ttsOn?'🔊':'🔈';
+if(!S.key&&S.prov!=='custom')setTimeout(()=>toast('Primeiro passo: põe uma chave de IA grátis em ⚙︎ Definições',4500),800);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!N)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

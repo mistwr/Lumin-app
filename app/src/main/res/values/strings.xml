@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wp_desc">Partículas LUMIN que respiram e reagem ao toque.</string>
+    <string name="a11y_desc">Permite ao LUMIN Launcher bloquear o ecrã com um duplo toque e abrir a cortina de notificações. O LUMIN não lê o conteúdo do ecrã.</string>
+</resources>
