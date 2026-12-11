@@ -37,4 +37,6 @@ jobs:
           name: LUMIN Launcher v${{ env.V }}
           files: LUMIN-Launcher-v${{ env.V }}.apk
       - uses: actions/upload-artifact@v4
-        with: { name: LUMIN-Launcher-v${{ env.V }}, path: LUMIN-Launcher-v${{ env.V }}.apk }
+        with:
+          name: LUMIN-Launcher-v${{ env.V }}
+          path: LUMIN-Launcher-v${{ env.V }}.apk
