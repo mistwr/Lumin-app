@@ -222,7 +222,7 @@ fun PermissionsPanel() {
                 hasPerm(ctx, Manifest.permission.CAMERA)) { ask(Manifest.permission.CAMERA) }
 
             PermSection("CONTROLO TOTAL")
-            PermRow("👆", "Gestos", "Toque duplo para bloquear e deslizar para as notificações.",
+            if (pt.lumin.launcher.BuildConfig.A11Y) PermRow("👆", "Gestos", "Toque duplo para bloquear e deslizar para as notificações.",
                 pt.lumin.launcher.LuminAccessibility.instance != null) { a11yInfo = true }
             PermRow("🏠", "LUMIN como ecrã inicial", "Abrir sempre o LUMIN no botão Início.",
                 pt.lumin.launcher.Roles.isDefaultHome(ctx)) {

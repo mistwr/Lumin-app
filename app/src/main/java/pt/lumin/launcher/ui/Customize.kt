@@ -132,8 +132,8 @@ fun CustomizeScreen(vm: LauncherViewModel) {
                 NavRow("🖼️", "Wallpapers LUMIN", "6 wallpapers e um wallpaper animado") { vm.go(Screen.Wallpapers) }
             }
             Group("Gestos") {
-                Toggle("Duplo toque no relógio bloqueia o ecrã", look.doubleTapLock) { v -> vm.updateLook { it.copy(doubleTapLock = v) } }
-                if (look.doubleTapLock && !a11y) {
+                if (pt.lumin.launcher.BuildConfig.A11Y) Toggle("Duplo toque no relógio bloqueia o ecrã", look.doubleTapLock) { v -> vm.updateLook { it.copy(doubleTapLock = v) } }
+                if (pt.lumin.launcher.BuildConfig.A11Y && look.doubleTapLock && !a11y) {
                     NavRow("♿", "Ativar «LUMIN» em Acessibilidade", "Usado só para bloquear o ecrã e abrir as notificações. O LUMIN não lê nem envia o conteúdo do ecrã.") {
                         start(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
