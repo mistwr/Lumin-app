@@ -310,7 +310,7 @@ private fun GoldTileIcon(id: String) {
 @Composable
 fun GoldGrid(u: HomeUi) {
     val tiles = listOf(
-        GoldTile("luminai", "LUMIN AI"), GoldTile("emergency", "Emergency"), GoldTile("filmes", "Filmes"),
+        GoldTile("luminai", "LUMIN AI"), *(if (pt.lumin.launcher.BuildConfig.HEALTH) arrayOf(GoldTile("emergency", "Emergency")) else arrayOf(GoldTile("money", "Money"))), GoldTile("filmes", "Filmes"),
         GoldTile("tv", "TV"), GoldTile("games", "Games"), GoldTile("music", "Music"),
         GoldTile("studio", "Studio"), GoldTile("animation", "Animation"), GoldTile("kids", "Kids"),
     )

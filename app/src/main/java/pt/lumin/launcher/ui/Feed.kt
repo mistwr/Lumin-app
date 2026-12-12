@@ -132,7 +132,7 @@ fun FeedPage(vm: LauncherViewModel) {
         item {
             SectionLabel("SERVIÇOS LUMIN")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("poupar", "luminai", "emergency", "tv").mapNotNull { Catalog.byId(it) }.forEach { s ->
+                listOf("poupar", "luminai", "emergency", "tv").filter { pt.lumin.launcher.BuildConfig.HEALTH || it != "emergency" }.mapNotNull { Catalog.byId(it) }.forEach { s ->
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Surface1)
                             .clickable { openService(ctx, vm, s) }.padding(vertical = 12.dp),

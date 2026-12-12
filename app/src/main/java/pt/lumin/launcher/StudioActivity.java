@@ -104,7 +104,7 @@ public class StudioActivity extends Activity {
         web.setWebChromeClient(chrome);
         web.addJavascriptInterface(new Bridge(), "LuminNative");
         String view = getIntent().getStringExtra("view");
-        web.loadUrl("https://" + HOST + "/assets/estudio/index.html" + (view == null ? "" : "#" + view));
+        web.loadUrl("https://" + HOST + "/assets/estudio/index.html" + (pt.lumin.launcher.BuildConfig.HEALTH ? "" : "?nosos=1") + (view == null ? "" : "#" + view));
 
         tts = new TextToSpeech(this, st -> {
             if (st == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("pt", "PT"));

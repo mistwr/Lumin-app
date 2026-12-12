@@ -20,7 +20,7 @@ import java.io.File
  */
 object HomeStore {
     private const val PREFS = "lumin_home"
-    val DEFAULT = listOf("svc:animation", "svc:filmes", "svc:emergency", "svc:games")
+    val DEFAULT = listOfNotNull("svc:animation", "svc:filmes", if (BuildConfig.HEALTH) "svc:emergency" else "svc:money", "svc:games")
     const val MAX = 8
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

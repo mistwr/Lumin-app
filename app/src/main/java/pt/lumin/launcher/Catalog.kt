@@ -90,7 +90,7 @@ object Catalog {
             url = u("https://luminai.pt/seguranca/"), apk = "LUMIN-Security", match = listOf("security", "seguranca"), beta = true),
         Service("pro", "LUMIN Pro", "⭐", "Planos LUMIN AI para profissionais.", Cat.EMPRESAS,
             url = u("https://luminai.pt/pro/")),
-    )
+    ).filter { BuildConfig.HEALTH || it.id != "emergency" }
 
     /** Ações especiais que o LUMIN sugere no chat (não aparecem no Hub). */
     val special = listOf(
@@ -100,7 +100,7 @@ object Catalog {
 
     /** Serviços que abrem no Estúdio LUMIN (dentro da app). "" = início do Estúdio. */
     fun studioView(id: String): String? = when (id) {
-        "studio" -> ""; "filmes" -> "films"; "emergency" -> "sos"; "money" -> "money"; "ementas" -> "menu"
+        "studio" -> ""; "filmes" -> "films"; "emergency" -> if (BuildConfig.HEALTH) "sos" else null; "money" -> "money"; "ementas" -> "menu"
         "music" -> "music"; "webcraft" -> "web"; "pdfs" -> "pdf"; "apks" -> "apk"
         else -> null
     }
@@ -144,7 +144,7 @@ object Catalog {
         return when {
             has("fatura", "eletricidade", "electricidade", " luz ", " gas ", "tarifario", "fibra", "internet",
                 " net ", "operadora", " meo", " nos ", "vodafone", " digi", "telemovel", "poupar", "pago muito") -> byId("poupar")
-            has("emergencia", " 112", "socorro", "primeiros socorros") -> byId("emergency")
+            BuildConfig.HEALTH && has("emergencia", " 112", "socorro", "primeiros socorros") -> byId("emergency")
             has(" filme", " serie", "cinema") -> byId("filmes")
             has("jantar", "almoco", "ementa", "receita", "lista de compras") -> byId("ementas")
             has(" site", "website", "loja online", "presenca online") -> byId("webcraft")
