@@ -301,7 +301,7 @@ private fun GoldTileIcon(id: String) {
             Text("SOS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
         }
         else -> Text(
-            when (id) { "filmes" -> "🎞️"; "tv" -> "📺"; "games" -> "🎮"; "music" -> "🎵"; "studio" -> "🎬"; "animation" -> "🪄"; else -> "😊" },
+            when (id) { "filmes" -> "🎞️"; "tv" -> "📺"; "games" -> "🎮"; "music" -> "🎵"; "ementas" -> "🍽️"; "studio" -> "🎬"; "animation" -> "🪄"; else -> "😊" },
             fontSize = 30.sp
         )
     }
@@ -310,7 +310,7 @@ private fun GoldTileIcon(id: String) {
 @Composable
 fun GoldGrid(u: HomeUi) {
     val tiles = listOf(
-        GoldTile("luminai", "LUMIN AI"), *(if (pt.lumin.launcher.BuildConfig.HEALTH) arrayOf(GoldTile("emergency", "Emergency")) else arrayOf(GoldTile("money", "Money"))), GoldTile("filmes", "Filmes"),
+        GoldTile("luminai", "LUMIN AI"), *(if (pt.lumin.launcher.BuildConfig.HEALTH) arrayOf(GoldTile("emergency", "Emergency")) else arrayOf(GoldTile("ementas", "Ementas"))), GoldTile("filmes", "Filmes"),
         GoldTile("tv", "TV"), GoldTile("games", "Games"), GoldTile("music", "Music"),
         GoldTile("studio", "Studio"), GoldTile("animation", "Animation"), GoldTile("kids", "Kids"),
     )

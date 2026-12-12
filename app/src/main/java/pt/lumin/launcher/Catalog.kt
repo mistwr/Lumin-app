@@ -90,7 +90,7 @@ object Catalog {
             url = u("https://luminai.pt/seguranca/"), apk = "LUMIN-Security", match = listOf("security", "seguranca"), beta = true),
         Service("pro", "LUMIN Pro", "⭐", "Planos LUMIN AI para profissionais.", Cat.EMPRESAS,
             url = u("https://luminai.pt/pro/")),
-    ).filter { BuildConfig.HEALTH || it.id != "emergency" }
+    ).filter { (BuildConfig.HEALTH || it.id != "emergency") && (BuildConfig.FIN || it.id != "money") }
 
     /** Ações especiais que o LUMIN sugere no chat (não aparecem no Hub). */
     val special = listOf(
@@ -100,7 +100,7 @@ object Catalog {
 
     /** Serviços que abrem no Estúdio LUMIN (dentro da app). "" = início do Estúdio. */
     fun studioView(id: String): String? = when (id) {
-        "studio" -> ""; "filmes" -> "films"; "emergency" -> if (BuildConfig.HEALTH) "sos" else null; "money" -> "money"; "ementas" -> "menu"
+        "studio" -> ""; "filmes" -> "films"; "emergency" -> if (BuildConfig.HEALTH) "sos" else null; "money" -> if (BuildConfig.FIN) "money" else null; "ementas" -> "menu"
         "music" -> "music"; "webcraft" -> "web"; "pdfs" -> "pdf"; "apks" -> "apk"
         else -> null
     }
@@ -149,7 +149,7 @@ object Catalog {
             has("jantar", "almoco", "ementa", "receita", "lista de compras") -> byId("ementas")
             has(" site", "website", "loja online", "presenca online") -> byId("webcraft")
             has(" jogo", " jogar", "jogos") -> byId("games")
-            has("criptomoeda", " cripto", "bitcoin", "bolsa", "acoes") -> byId("money")
+            BuildConfig.FIN && has("criptomoeda", " cripto", "bitcoin", "bolsa", "acoes") -> byId("money")
             else -> null
         }
     }

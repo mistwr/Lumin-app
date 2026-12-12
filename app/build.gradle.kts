@@ -15,8 +15,8 @@ android {
         applicationId = "pt.lumin.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "6.0.8"
+        versionCode = 39
+        versionName = "6.0.9"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -46,8 +46,8 @@ android {
     // full = APK direto (com leitura de SMS) · play = Google Play (sem READ_SMS, permissão restrita pela Google)
     flavorDimensions += "canal"
     productFlavors {
-        create("full") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "true"); buildConfigField("boolean", "A11Y", "true"); buildConfigField("boolean", "HEALTH", "true") }
-        create("play") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "false"); buildConfigField("boolean", "A11Y", "false"); buildConfigField("boolean", "HEALTH", "false") }
+        create("full") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "true"); buildConfigField("boolean", "A11Y", "true"); buildConfigField("boolean", "HEALTH", "true"); buildConfigField("boolean", "FIN", "true") }
+        create("play") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "false"); buildConfigField("boolean", "A11Y", "false"); buildConfigField("boolean", "HEALTH", "false"); buildConfigField("boolean", "FIN", "false") }
     }
 }
 
