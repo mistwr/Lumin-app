@@ -336,9 +336,17 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
 <section class="view" id="settings">
   <div class="top"><button class="back" onclick="home()">‹</button><h2>Definições</h2></div>
   <div class="card">
+    <b>Inteligência artificial</b>
+    <div style="margin-top:6px;line-height:1.5">✅ Já está a funcionar. O LUMIN usa uma IA grátis e não precisas de configurar nada.</div>
+    <div class="mut" style="margin-top:6px" id="sNow"></div>
+  </div>
+  <details class="card" id="sAdv"><summary style="cursor:pointer;font-weight:700">Avançado (opcional)</summary>
+  <div class="mut" style="margin:8px 0">Só para quem quer usar uma chave própria (mais rápida) ou a Fábrica de APKs.</div>
+  <div class="card" style="margin:10px 0 0">
     <b>Cérebro (texto)</b>
     <label>Fornecedor</label>
     <select id="sProv">
+      <option value="lumin">LUMIN grátis (recomendado, sem chave)</option>
       <option value="groq">Groq (grátis com chave)</option>
       <option value="pollinations">Pollinations</option>
       <option value="openrouter">OpenRouter (modelos :free)</option>
@@ -350,22 +358,23 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
     <label>Modelo</label><input id="sModel" list="modelList"><datalist id="modelList"></datalist>
     <div class="row" style="margin-top:8px"><button class="btn s" id="sLoad">Carregar modelos</button><button class="btn s" id="sTest">Testar</button><span class="mut" id="sRes"></span></div>
   </div>
-  <div class="card">
+  <div class="card" style="margin:10px 0 0">
     <b>Imagens</b>
     <label>Chave Pollinations (opcional — sem chave: 1 imagem a cada ~45 s)</label><input id="sPKey" type="password" placeholder="pk_… ou sk_…">
   </div>
-  <div class="card">
+  <div class="card" style="margin:10px 0 0">
     <b>Fábrica de APKs (GitHub)</b>
     <label>Repositório</label><input id="sRepo" placeholder="mistwr/lumin-apps">
     <label>Token GitHub (fine-grained, só esse repo: Contents + Actions)</label><input id="sGh" type="password">
   </div>
+  </details>
   <div class="card">
     <b>Tu</b>
     <label>Nome</label><input id="sName" placeholder="Miguel">
     <label>Instruções para o LUMIN</label><textarea id="sSys" placeholder="Ex.: Responde curto e direto, em português de Portugal."></textarea>
   </div>
   <div class="row"><button class="btn p" id="sSave">Guardar</button><button class="btn" id="sHome" style="display:none">Tornar LUMIN o ecrã principal</button></div>
-  <div class="mut">As chaves ficam só neste telemóvel.</div>
+  <div class="mut">O que escreves aqui fica só neste telemóvel.</div>
 </section>
 
 </div>
@@ -382,13 +391,18 @@ const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 const PRESETS={
-  groq:{base:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile',key:'https://console.groq.com/keys'},
+  lumin:{base:'https://text.pollinations.ai/openai',model:'openai',key:''},
+  groq:{base:'https://api.groq.com/openai/v1',model:'openai/gpt-oss-120b',key:'https://console.groq.com/keys'},
   pollinations:{base:'https://gen.pollinations.ai/v1',model:'openai',key:'https://enter.pollinations.ai'},
   openrouter:{base:'https://openrouter.ai/api/v1',model:'meta-llama/llama-3.3-70b-instruct:free',key:'https://openrouter.ai/keys'},
   gemini:{base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.5-flash',key:'https://aistudio.google.com/apikey'},
   custom:{base:'http://192.168.1.10:11434/v1',model:'gemma3',key:''}
 };
-let S=Object.assign({prov:'groq',base:PRESETS.groq.base,key:'',model:PRESETS.groq.model,pkey:'',repo:'mistwr/lumin-apps',gh:'',name:'',sys:''},store.get('settings',{}));
+let S=Object.assign({prov:'lumin',base:PRESETS.lumin.base,key:'',model:PRESETS.lumin.model,pkey:'',repo:'mistwr/lumin-apps',gh:'',name:'',sys:''},store.get('settings',{}));
+// Sem chave = IA grátis LUMIN, sem configurar nada. Modelos antigos que a Groq desligou são trocados.
+if(!S.key&&S.prov!=='custom'&&S.prov!=='lumin'){S.prov='lumin';S.base=PRESETS.lumin.base;S.model=PRESETS.lumin.model;store.set('settings',S)}
+if(/^llama-3\.3-70b-versatile$|^llama3-/.test(S.model||'')){S.model='openai/gpt-oss-120b';store.set('settings',S)}
+function aiUrl(){return S.prov==='lumin'?PRESETS.lumin.base:S.base.replace(/\/$/,'')+'/chat/completions'}
 
 /* ============ NAV ============ */
 let cur='home';const hist=[];
@@ -401,20 +415,28 @@ function sysPrompt(extra=''){
   return `És o LUMIN, assistente pessoal do ecossistema LUMIN AI. Falas português de Portugal, de forma direta e útil.${S.name?' O utilizador chama-se '+S.name+'.':''} Data de hoje: ${new Date().toLocaleDateString('pt-PT')}. ${S.sys||''} ${extra}`.trim();
 }
 async function pickModel(){
+  if(S.prov==='lumin')return null;
   try{const r=await fetch(S.base.replace(/\/$/,'')+'/models',{headers:S.key?{Authorization:'Bearer '+S.key}:{}});const j=await r.json();
     const ids=(j.data||j).map(m=>m.id||m.name).filter(i=>i&&!/whisper|guard|tts|embed|playai|orpheus|prompt|vision|image/i.test(i));
     const pref=[PRESETS[S.prov]&&PRESETS[S.prov].model,'llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
     const m=pref.find(p=>p&&ids.includes(p))||ids[0];if(m){S.model=m;store.set('settings',S);const f=$('#sModel');if(f)f.value=m;return m}}catch(e){}
   return null;
 }
-async function ai(messages,opts={},retry=true){
+async function ai(messages,opts={},retry=true,tries=0){
   const {onToken,temperature=0.7,max=4096}=opts;
-  if(!S.key&&S.prov!=='custom'){toast('Falta a chave da IA nas Definições');go('settings');throw new Error('sem chave')}
+  if(!S.key&&S.prov!=='custom'&&S.prov!=='lumin'){S.prov='lumin';S.base=PRESETS.lumin.base;S.model=PRESETS.lumin.model}
   if(!S.model){S.model=(PRESETS[S.prov]||{}).model||'';if(!S.model)await pickModel()}
-  const r=await fetch(S.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(S.key?{Authorization:'Bearer '+S.key}:{})},
-    body:JSON.stringify({model:S.model,messages,temperature,max_tokens:max,stream:!!onToken})});
+  const free=S.prov==='lumin';
+  let r;
+  try{r=await fetch(aiUrl(),{method:'POST',headers:{'Content-Type':'application/json',...(S.key&&!free?{Authorization:'Bearer '+S.key}:{})},
+    body:JSON.stringify({model:free?PRESETS.lumin.model:S.model,messages,temperature,...(free?{private:true}:{max_tokens:max}),stream:!!onToken})});}
+  catch(e){if(tries<2){await new Promise(z=>setTimeout(z,3000));return ai(messages,opts,retry,tries+1)}throw new Error('Sem ligação à internet')}
   if(!r.ok){const t=await r.text();
-    if(retry&&(r.status===404||r.status===400)&&/model/i.test(t)){if(await pickModel())return ai(messages,opts,false)}
+    if(retry&&(r.status===404||r.status===400)&&/model/i.test(t)&&!free){if(await pickModel())return ai(messages,opts,false)}
+    // IA grátis ocupada: espera e tenta outra vez, sem chatear o utilizador
+    if(free&&(r.status===429||r.status>=500)&&tries<3){toast('O LUMIN está a pensar… um momento',2500);await new Promise(z=>setTimeout(z,[6000,12000,16000][tries]));return ai(messages,opts,retry,tries+1)}
+    // Chave própria inválida, sem saldo ou sem limite: passa para a IA grátis em vez de dar erro
+    if(!free&&[401,402,403,429].includes(r.status)){const keep={...S};S.prov='lumin';try{return await ai(messages,opts,false,0)}finally{Object.assign(S,keep)}}
     throw new Error('IA '+r.status+': '+t.slice(0,200))}
   if(!onToken){const j=await r.json();return j.choices?.[0]?.message?.content||''}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='';
@@ -443,7 +465,7 @@ async function genImage(prompt,w,h){
     if(r.status===402||r.status===429){if(S.pkey)throw new Error(msg||'limite');for(let s=46;s>0;s--){imgWaitCb&&imgWaitCb(s);await sleep(1000)}continue}
     throw new Error(msg||('erro '+r.status));
   }
-  throw new Error('limite gratuito — põe uma chave Pollinations');
+  throw new Error('Muitos pedidos de imagens seguidos — tenta outra vez daqui a um minuto');
 }
 let imgWaitCb=null;
 const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
@@ -483,7 +505,7 @@ function renderHome(){
   $('#ecoGrid').innerHTML=ECO.map(([i,n,u])=>`<button class="tile" onclick="openEco('${n}','${u}')"><span class="ic">${i}</span>${n}</button>`).join('');
   $('#chips').innerHTML=['Cria um site para um café','Filmes','Desenha um leão neon','Ementa da semana','História para o meu filho','Bitcoin hoje','Proposta comercial em PDF','Emergência'].map(c=>`<span class="chip">${c}</span>`).join('');
   $$('#chips .chip').forEach(c=>c.onclick=()=>{$('#cmdIn').value=c.textContent;route(c.textContent)});
-  $('#engPill').textContent=(typeof EMBED!=='undefined'&&EMBED?'LUMIN Estúdio':N?'LUMIN OS':'LUMIN web')+' · '+S.prov;
+  $('#engPill').textContent=(typeof EMBED!=='undefined'&&EMBED?'LUMIN Estúdio':N?'LUMIN OS':'LUMIN web')+' · '+(S.prov==='lumin'?'IA grátis':S.prov);
   renderPins();
 }
 function openEco(n,u){if(u[0]==='#')return go(u.slice(1));const p=ECO_PKG[n];if(N&&p&&N.isInstalled&&N.isInstalled(p))return N.launch(p);openInApp(u,'LUMIN '+n)}
@@ -610,9 +632,9 @@ async function imgGen(){
   const [w,h]=$('#imgSize').value.split('x').map(Number);$('#imgGo').disabled=true;
   const fig=document.createElement('figure');fig.innerHTML='<div class="ld">a imaginar…</div>';$('#gal').prepend(fig);
   try{
-    if($('#imgEnh').checked&&S.key){fig.firstChild.textContent='a melhorar prompt…';try{p=(await ai([{role:'system',content:'Transforma o pedido num prompt de imagem em inglês, detalhado, máx 60 palavras. Devolve só o prompt.'},{role:'user',content:p}],{temperature:.7,max:200})).trim()}catch(e){}}
+    if($('#imgEnh').checked){fig.firstChild.textContent='a melhorar prompt…';try{p=(await ai([{role:'system',content:'Transforma o pedido num prompt de imagem em inglês, detalhado, máx 60 palavras. Devolve só o prompt.'},{role:'user',content:p}],{temperature:.7,max:200})).trim()}catch(e){}}
     const style=$('#imgStyle').value;if(style)p+=', '+style;
-    imgWaitCb=s=>fig.firstChild.textContent='limite gratuito: '+s+' s… (põe chave Pollinations para ser instantâneo)';
+    imgWaitCb=s=>fig.firstChild.textContent='a desenhar… '+s+' s';
     fig.firstChild.textContent='a gerar…';
     const blob=await genImage(p,w,h);const src=await compress(blob,900);
     gal.unshift({src,p:$('#imgIn').value.trim()});gal=gal.slice(0,24);store.set('gal',gal);drawGal();
@@ -621,7 +643,7 @@ async function imgGen(){
 }
 function compress(blob,max){return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};i.src=URL.createObjectURL(blob)})}
 $('#imgGo').onclick=imgGen;
-$('#imgNote').textContent=S.pkey?'':'Sem chave Pollinations: 1 imagem a cada ~45 s.';
+$('#imgNote').textContent=S.pkey?'':'';
 
 /* ============ STORIES ============ */
 let story=null;
@@ -714,11 +736,11 @@ async function apkList(){if(!S.gh||!S.repo){$('#apkList').textContent='Configura
   try{const r=await gh('/releases?per_page=30');const j=await r.json();$('#apkList').innerHTML=j.filter(x=>x.assets.length).map(x=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x.name||x.tag_name)}</span><button class="btn s" onclick="openUrl('${x.assets[0].browser_download_url}')">⬇</button></div>`).join('')||'Ainda nenhum.'}catch(e){$('#apkList').textContent='—'}}
 
 /* ============ SETTINGS ============ */
-function fillSettings(){$('#sProv').value=S.prov;$('#sBase').value=S.base;$('#sKey').value=S.key;$('#sModel').value=S.model;$('#sPKey').value=S.pkey;$('#sRepo').value=S.repo;$('#sGh').value=S.gh;$('#sName').value=S.name;$('#sSys').value=S.sys;$('#sHome').style.display=N&&N.openHomeSettings?'inline-flex':'none';keyHint()}
+function fillSettings(){const nw=$('#sNow');if(nw)nw.textContent=S.prov==='lumin'?'A usar: IA grátis LUMIN':'A usar: a tua chave ('+S.prov+')';$('#sProv').value=S.prov;$('#sBase').value=S.base;$('#sKey').value=S.key;$('#sModel').value=S.model;$('#sPKey').value=S.pkey;$('#sRepo').value=S.repo;$('#sGh').value=S.gh;$('#sName').value=S.name;$('#sSys').value=S.sys;$('#sHome').style.display=N&&N.openHomeSettings?'inline-flex':'none';keyHint()}
 function keyHint(){const p=PRESETS[$('#sProv').value];$('#sRes').innerHTML=p.key?`<a href="#" onclick="openUrl('${p.key}');return false">obter chave</a>`:''}
 $('#sProv').onchange=()=>{const p=PRESETS[$('#sProv').value];$('#sBase').value=p.base;$('#sModel').value=p.model;keyHint()};
 function readSettings(){S={prov:$('#sProv').value,base:$('#sBase').value.trim(),key:$('#sKey').value.trim(),model:$('#sModel').value.trim()||(PRESETS[$('#sProv').value]||{}).model||'',pkey:$('#sPKey').value.trim(),repo:$('#sRepo').value.trim(),gh:$('#sGh').value.trim(),name:$('#sName').value.trim(),sys:$('#sSys').value.trim()}}
-$('#sSave').onclick=()=>{readSettings();store.set('settings',S);renderHome();tick();toast('Guardado');$('#imgNote').textContent=S.pkey?'':'Sem chave Pollinations: 1 imagem a cada ~45 s.'};
+$('#sSave').onclick=()=>{readSettings();store.set('settings',S);renderHome();tick();toast('Guardado');$('#imgNote').textContent=S.pkey?'':''};
 $('#sLoad').onclick=async()=>{readSettings();try{const r=await fetch(S.base.replace(/\/$/,'')+'/models',{headers:S.key?{Authorization:'Bearer '+S.key}:{}});const j=await r.json();const ids=(j.data||j).map(m=>m.id||m.name).filter(Boolean);$('#modelList').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');$('#sRes').textContent=ids.length+' modelos — toca no campo Modelo'}catch(e){$('#sRes').textContent='erro: '+e.message}};
 $('#sTest').onclick=async()=>{readSettings();$('#sRes').textContent='a testar…';try{const t=await ai([{role:'user',content:'Responde só: LUMIN online'}],{max:20});$('#sRes').innerHTML='<span class="ok">✓ '+esc(t.slice(0,40))+'</span>'}catch(e){$('#sRes').innerHTML='<span class="bad">'+esc(e.message.slice(0,90))+'</span>'}};
 $('#sHome').onclick=()=>N&&N.openHomeSettings();
@@ -898,7 +920,7 @@ if(EMBED){
 }
 renderHome();
 {const h=location.hash.slice(1);if(h&&document.getElementById(h))go(h)}tick();setInterval(tick,10000);drawChat();drawSites();drawGal();$('#ttsBtn').textContent=ttsOn?'🔊':'🔈';
-if(!S.key&&S.prov!=='custom')setTimeout(()=>toast('Primeiro passo: põe uma chave de IA grátis em ⚙︎ Definições',4500),800);
+
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!N)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
