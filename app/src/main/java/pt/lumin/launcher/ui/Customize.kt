@@ -256,7 +256,7 @@ fun StylePicker(vm: LauncherViewModel, compact: Boolean = false) {
                             when (st) { pt.lumin.launcher.LuminStyle.GLASS -> "09:41"; pt.lumin.launcher.LuminStyle.BENTO -> "09:41"; else -> "9:41" },
                             color = Color.White, fontFamily = Syne,
                             fontWeight = if (st == pt.lumin.launcher.LuminStyle.CALM) FontWeight.Normal else FontWeight.ExtraBold,
-                            fontSize = 26.sp, modifier = Modifier.padding(10.dp)
+                            fontSize = 22.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(10.dp)
                         )
                         if (sel) Text("✓", color = Color.Black, fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
                             .clip(CircleShape).background(Accent).padding(horizontal = 7.dp, vertical = 2.dp))

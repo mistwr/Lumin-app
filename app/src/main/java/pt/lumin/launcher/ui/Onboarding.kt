@@ -145,7 +145,7 @@ private fun WelcomeStep() {
 @Composable
 private fun StyleStep(vm: LauncherViewModel) {
     Title("Escolhe o teu\nestilo.")
-    Sub("Três launchers num só. Muda quando quiseres em Personalizar.")
+    Sub("${pt.lumin.launcher.LuminStyle.entries.size} estilos num só launcher. Muda quando quiseres em Personalizar.")
     StylePicker(vm)
 }
 
@@ -180,6 +180,20 @@ fun PermissionsPanel() {
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     fun ask(vararg p: String) = perms.launch(arrayOf(*p))
+    var thenNotif by remember { mutableStateOf(false) }
+    val permsAll = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        tick++
+        // Depois das autorizações normais, abre logo o ecrã de acesso às notificações (o Android não deixa pedi-lo num diálogo)
+        if (thenNotif && !NotificationStore.isEnabled(ctx)) NotificationStore.openSettings(ctx)
+        thenNotif = false
+    }
+    fun runtimeAll(): Array<String> = buildList {
+        add(Manifest.permission.READ_CONTACTS); add(Manifest.permission.CALL_PHONE)
+        if (pt.lumin.launcher.BuildConfig.SMS_READ) add(Manifest.permission.READ_SMS)
+        add(Manifest.permission.RECORD_AUDIO); add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        add(Manifest.permission.READ_CALENDAR); add(Manifest.permission.CAMERA)
+        if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+    }.filter { !hasPerm(ctx, it) }.toTypedArray()
     var a11yInfo by remember { mutableStateOf(false) }
     if (a11yInfo) {
         // Divulgação destacada exigida pela Google Play antes de pedir o serviço de acessibilidade
@@ -195,6 +209,18 @@ fun PermissionsPanel() {
 
     androidx.compose.runtime.key(tick) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val missing = runtimeAll()
+            val allDone = missing.isEmpty() && NotificationStore.isEnabled(ctx)
+            Button(
+                onClick = {
+                    if (missing.isNotEmpty()) { thenNotif = true; permsAll.launch(missing) }
+                    else if (!NotificationStore.isEnabled(ctx)) NotificationStore.openSettings(ctx)
+                },
+                enabled = !allDone,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black)
+            ) { Text(if (allDone) "✓ Tudo ativado" else "Ativar tudo de uma vez", fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                modifier = Modifier.padding(vertical = 6.dp)) }
             PermSection("ESSENCIAL")
             PermRow("📞", "Chamadas e contactos", "Ligar e encontrar contactos por voz.",
                 hasPerm(ctx, Manifest.permission.READ_CONTACTS) && hasPerm(ctx, Manifest.permission.CALL_PHONE)) {
