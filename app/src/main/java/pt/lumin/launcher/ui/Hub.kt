@@ -245,7 +245,7 @@ fun HubScreen(vm: LauncherViewModel) {
     val assets by vm.assets.collectAsStateWithLifecycle()
     val loading by vm.assetsLoading.collectAsStateWithLifecycle()
     var business by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { vm.loadAssets() }
+    LaunchedEffect(Unit) { if (pt.lumin.launcher.BuildConfig.FIN) vm.loadAssets() }
 
     val visible = Catalog.all.filter { (it.cat == Cat.EMPRESAS) == business }
     val grouped = visible.groupBy { it.cat }

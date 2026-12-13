@@ -91,6 +91,15 @@ object Catalog {
         Service("pro", "LUMIN Pro", "⭐", "Planos LUMIN AI para profissionais.", Cat.EMPRESAS,
             url = u("https://luminai.pt/pro/")),
     ).filter { (BuildConfig.HEALTH || it.id != "emergency") && (BuildConfig.FIN || it.id != "money") }
+        .mapNotNull { s ->
+            // Versão Google Play: sem finanças/mercados, sem segurança ofensiva e sem descarregar APKs de fora da Play.
+            when {
+                BuildConfig.FIN -> s
+                s.cat == Cat.DINHEIRO || s.id == "seguranca" -> null
+                s.apk != null -> if (s.url != null) s.copy(apk = null) else null
+                else -> s
+            }
+        }
 
     /** Ações especiais que o LUMIN sugere no chat (não aparecem no Hub). */
     val special = listOf(
