@@ -15,8 +15,8 @@ android {
         applicationId = "pt.lumin.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 43
-        versionName = "6.1.3"
+        versionCode = 44
+        versionName = "6.1.4"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

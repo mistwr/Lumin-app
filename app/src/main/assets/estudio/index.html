@@ -892,7 +892,9 @@ async function moneyInit(){if(moneyInited)return;moneyInited=true;
 function fxCalc(){if(!fx)return;const a=parseFloat($('#fxAmt').value.replace(',','.'))||0;const r=a/fx.rates[$('#fxFrom').value]*fx.rates[$('#fxTo').value];$('#fxOut').textContent=r.toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+$('#fxTo').value}
 $('#fxAmt').oninput=$('#fxFrom').onchange=$('#fxTo').onchange=fxCalc;
 async function loadCrypto(){$('#cryptoList').textContent='a carregar…';
-  try{coins=await (await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=25&sparkline=true&price_change_percentage=24h,7d')).json();
+  try{coins=await (await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=40&sparkline=true&price_change_percentage=24h,7d')).json();
+    // tira ativos que não são cripto a sério (empréstimos/obrigações tokenizados, ouro, fundos «wrapped»…)
+    if(Array.isArray(coins))coins=coins.filter(c=>!/heloc|figure|wrapped|staked|bridged|tokenized|treasury|ondo|buidl|usdy|gold|paxg|xaut/i.test(c.name+' '+c.id)&&!/_/.test(c.symbol)).slice(0,25);
     $('#cryptoList').innerHTML=coins.map((c,i)=>{const p=c.price_change_percentage_24h||0;return `<button class="coin" onclick="coinInfo(${i})"><img src="${c.image}" alt=""><span class="n"><b>${esc(c.name)}</b><br><span class="mut">${c.symbol.toUpperCase()}</span></span>${spark(c.sparkline_in_7d&&c.sparkline_in_7d.price)}<span class="p">${fmtEur(c.current_price)}<br><span class="${p>=0?'ok':'bad'}">${p>=0?'+':''}${p.toFixed(2)}%</span></span></button>`}).join('')
   }catch(e){$('#cryptoList').innerHTML='<span class="bad">CoinGecko sem resposta (limite?). Tenta ⟳ daqui a 1 min.</span>'}}
 const fmtEur=v=>v.toLocaleString('pt-PT',{style:'currency',currency:'EUR',maximumFractionDigits:v<1?6:2});
