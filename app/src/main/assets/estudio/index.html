@@ -78,6 +78,13 @@ label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px;font-family
 .story img{width:100%;border-radius:14px;border:1px solid var(--line)}
 .doc{background:#fff;color:#111;border-radius:14px;padding:18px;font-family:Georgia,serif;line-height:1.5}
 .doc h1,.doc h2,.doc h3{font-family:var(--sans)}
+.busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;display:none;overflow:hidden;background:rgba(160,255,184,.12)}
+.busy.on{display:block}.busy i{position:absolute;top:0;height:100%;width:35%;background:var(--acc,#a0ffb8);animation:busy 1.1s ease-in-out infinite}
+@keyframes busy{0%{left:-35%}100%{left:100%}}
+.crt{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:rgba(255,255,255,.02)}
+.crt .th{width:54px;height:54px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:24px;background:#151726;overflow:hidden}
+.crt .th img{width:100%;height:100%;object-fit:cover}.crt .tx{flex:1;min-width:0}.crt .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crt .tx span{font-size:12px;color:var(--mut)}.ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#1a1c2b;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:14px;z-index:99;max-width:90%;display:none}
 .pill{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:var(--mut)}
 .ok{color:var(--acc)}.bad{color:var(--err)}
@@ -333,6 +340,12 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
 <div class="inapp" id="inapp"><div class="top" style="padding:0 12px"><button class="back" onclick="closeInApp()">‹</button><h2 id="inTitle" style="font-size:16px"></h2></div><iframe id="inFrame"></iframe></div>
 
 <!-- SETTINGS -->
+<section class="view" id="mine">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>As minhas criações</h2></div>
+  <div class="ctabs" id="mineTabs"></div>
+  <div id="mineList"></div>
+  <div class="mut" id="mineNote" style="margin-top:8px">Fica tudo guardado só neste telemóvel.</div>
+</section>
 <section class="view" id="settings">
   <div class="top"><button class="back" onclick="home()">‹</button><h2>Definições</h2></div>
   <div class="card">
@@ -379,12 +392,13 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
 
 </div>
 <div class="toast" id="toast"></div>
+<div class="busy" id="busy"><i></i></div>
 
 <script>
 /* ============ CORE ============ */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const N=window.LuminNative||null; // ponte Android
-const store={get(k,d){try{const v=localStorage.getItem('lumin.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lumin.'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('lumin.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lumin.'+k,JSON.stringify(v));return true}catch(e){if(/quota/i.test(e.name+e.message)&&!store._warned){store._warned=1;setTimeout(()=>toast('A memória do Estúdio está cheia. Apaga criações antigas em «Criações».',6000),50)}return false}}};
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'app';
@@ -406,7 +420,7 @@ function aiUrl(){return S.prov==='lumin'?PRESETS.lumin.base:S.base.replace(/\/$/
 
 /* ============ NAV ============ */
 let cur='home';const hist=[];
-function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();}
+function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='mine')drawMine();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();}
 function home(){hist.length=0;if(cur!=='home'){$('#'+cur).classList.remove('on');cur='home';$('#home').classList.add('on')}}
 window.luminBack=function(){if($('#player').classList.contains('on')){closePlayer();return true}if($('#inapp').classList.contains('on')){closeInApp();return true}if(cur==='home')return false;const p=hist.pop()||'home';$('#'+cur).classList.remove('on');cur=p;$('#'+p).classList.add('on');return true};
 
@@ -422,7 +436,9 @@ async function pickModel(){
     const m=pref.find(p=>p&&ids.includes(p))||ids[0];if(m){S.model=m;store.set('settings',S);const f=$('#sModel');if(f)f.value=m;return m}}catch(e){}
   return null;
 }
-async function ai(messages,opts={},retry=true,tries=0){
+let busyN=0;function busy(d){busyN=Math.max(0,busyN+d);const b=$('#busy');if(b)b.classList.toggle('on',busyN>0)}
+async function ai(messages,opts={},retry=true,tries=0){busy(1);try{return await ai0(messages,opts,retry,tries)}finally{busy(-1)}}
+async function ai0(messages,opts={},retry=true,tries=0){
   const {onToken,temperature=0.7,max=4096}=opts;
   if(!S.key&&S.prov!=='custom'&&S.prov!=='lumin'){S.prov='lumin';S.base=PRESETS.lumin.base;S.model=PRESETS.lumin.model}
   if(!S.model){S.model=(PRESETS[S.prov]||{}).model||'';if(!S.model)await pickModel()}
@@ -492,7 +508,7 @@ function listen(cb){
 }
 
 /* ============ HOME ============ */
-const TOOLS=[['✦','Assistente','chat'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
+const TOOLS=[['✦','Assistente','chat'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['🗂','Criações','mine'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
 // [ícone, nome, destino] — destino "#view" = módulo nativo dentro da app; URL = abre dentro da app (browser LUMIN)
 const ECO=[['🎬','Filmes','#films'],['🚨','Emergência','#sos'],['📈','Money','#money'],['🍽','Ementas','#menu'],['🎵','Music','#music'],
   ['📺','TV','https://luminai.pt/tv/'],['🎞','Studio','https://luminai.pt/studio/'],['✏️','Animation','https://luminai.pt/animation/'],
@@ -503,7 +519,7 @@ function tick(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString(
 function renderHome(){
   $('#toolGrid').innerHTML=TOOLS.map(([i,n,v])=>`<button class="tile" onclick="go('${v}')"><span class="ic">${i}</span>${n}</button>`).join('');
   $('#ecoGrid').innerHTML=ECO.map(([i,n,u])=>`<button class="tile" onclick="openEco('${n}','${u}')"><span class="ic">${i}</span>${n}</button>`).join('');
-  $('#chips').innerHTML=['Cria um site para um café','Filmes','Desenha um leão neon','Ementa da semana','História para o meu filho','Bitcoin hoje','Proposta comercial em PDF','Emergência'].map(c=>`<span class="chip">${c}</span>`).join('');
+  $('#chips').innerHTML=['Cria um site para um café','Filmes','Desenha um leão neon','Ementa da semana','História para o meu filho','Bitcoin hoje','Proposta comercial em PDF','Emergência'].filter(c=>!(c==='Bitcoin hoje'&&/nofin=1/.test(location.search))&&!(c==='Emergência'&&/nosos=1/.test(location.search))).map(c=>`<span class="chip">${c}</span>`).join('');
   $$('#chips .chip').forEach(c=>c.onclick=()=>{$('#cmdIn').value=c.textContent;route(c.textContent)});
   $('#engPill').textContent=(typeof EMBED!=='undefined'&&EMBED?'LUMIN Estúdio':N?'LUMIN OS':'LUMIN web')+' · '+(S.prov==='lumin'?'IA grátis':S.prov);
   renderPins();
@@ -636,8 +652,8 @@ async function imgGen(){
     const style=$('#imgStyle').value;if(style)p+=', '+style;
     imgWaitCb=s=>fig.firstChild.textContent='a desenhar… '+s+' s';
     fig.firstChild.textContent='a gerar…';
-    const blob=await genImage(p,w,h);const src=await compress(blob,900);
-    gal.unshift({src,p:$('#imgIn').value.trim()});gal=gal.slice(0,24);store.set('gal',gal);drawGal();
+    busy(1);let blob;try{blob=await genImage(p,w,h)}finally{busy(-1)}const src=await compress(blob,900);
+    gal.unshift({src,p:$('#imgIn').value.trim(),t:Date.now()});gal=gal.slice(0,24);store.set('gal',gal);drawGal();
   }catch(e){fig.innerHTML='<div class="ld bad">'+esc(e.message)+'</div>'}
   imgWaitCb=null;$('#imgGo').disabled=false;
 }
@@ -655,12 +671,13 @@ async function storyGen(){
       {role:'user',content:`Escreve uma história para ${age} sobre: ${p}. ${n} capítulos, cada um com 2-4 parágrafos ricos. Formato JSON: {"title":"...","style":"art style in English for illustrations, consistent","chapters":[{"title":"...","text":"parágrafos separados por \\n\\n","image":"English illustration prompt describing the scene and main characters consistently"}]}`}],{temperature:.9,max:7000,onToken:(_,a)=>$('#stStatus').textContent='a escrever… '+a.length+' caracteres'});
     story=jsonFrom(out);story.imgs=[];drawStory();$('#stPdf').disabled=$('#stRead').disabled=false;
     $('#stStatus').textContent='a ilustrar…';
-    for(let i=0;i<story.chapters.length;i++){
+    busy(1);try{for(let i=0;i<story.chapters.length;i++){
       const holder=$('#sti'+i);imgWaitCb=s=>{holder.textContent='ilustração '+(i+1)+' em '+s+' s…'};
       try{const b=await genImage(story.chapters[i].image+', '+(story.style||'storybook illustration'),1024,768);story.imgs[i]=await compress(b,1000);holder.innerHTML=`<img src="${story.imgs[i]}">`}catch(e){holder.textContent='(sem ilustração: '+e.message+')'}
     }
+    }finally{busy(-1)}
     imgWaitCb=null;$('#stStatus').textContent='✓ história pronta';
-    const lib=store.get('stories',[]);lib.unshift({title:story.title,chapters:story.chapters});store.set('stories',lib.slice(0,10));
+    const lib=store.get('stories',[]);lib.unshift({title:story.title,chapters:story.chapters,style:story.style,t:Date.now()});store.set('stories',lib.slice(0,10));
   }catch(e){$('#stStatus').textContent='';toast(e.message,5000)}
   $('#stGo').disabled=false;
 }
@@ -695,7 +712,7 @@ function showDoc(text,title){docMD=text;docTitle=title||(text.match(/^#\s+(.+)/m
   $('#pdfOut').style.display='block';$('#pdfOut').innerHTML=text.split('\n').map(l=>/^#\s/.test(l)?`<h1>${esc(l.slice(2))}</h1>`:/^##\s/.test(l)?`<h2>${esc(l.slice(3))}</h2>`:/^###+\s/.test(l)?`<h3>${esc(l.replace(/^#+\s/,''))}</h3>`:l.trim()?`<p>${md(l)}</p>`:'').join('');$('#pdfSave').disabled=false}
 async function pdfGen(){const p=$('#pdfIn').value.trim();if(!p)return toast('Descreve o documento');$('#pdfGo').disabled=true;$('#pdfStatus').textContent='a escrever…';
   try{const out=await ai([{role:'system',content:sysPrompt('Escreves documentos profissionais em Markdown simples (# título, ## secções, listas com -, tabelas simples). Sem emojis. Usa [campos entre parênteses retos] para dados que não sabes. Nunca inventes dados oficiais, números de contribuinte ou assinaturas.')},{role:'user',content:`Tipo: ${$('#pdfType').value}. Pedido: ${p}`}],{temperature:.6,max:5000,onToken:(_,a)=>showDoc(a)});
-    showDoc(out);$('#pdfStatus').textContent='✓ revê/edita o texto e gera o PDF'}catch(e){$('#pdfStatus').textContent='';toast(e.message,5000)}$('#pdfGo').disabled=false}
+    showDoc(out);saveDoc();$('#pdfStatus').textContent='✓ revê/edita o texto e gera o PDF'}catch(e){$('#pdfStatus').textContent='';toast(e.message,5000)}$('#pdfGo').disabled=false}
 $('#pdfGo').onclick=pdfGen;
 $('#pdfRaw').onclick=()=>{const t=$('#pdfIn').value.trim();if(!t)return;showDoc(t)};
 $('#pdfSave').onclick=()=>{const txt=[...$('#pdfOut').children].map(e=>e.tagName==='H1'?'# '+e.innerText:e.tagName==='H2'?'## '+e.innerText:e.tagName==='H3'?'### '+e.innerText:e.innerText).join('\n');
@@ -736,6 +753,33 @@ async function apkList(){if(!S.gh||!S.repo){$('#apkList').textContent='Configura
   try{const r=await gh('/releases?per_page=30');const j=await r.json();$('#apkList').innerHTML=j.filter(x=>x.assets.length).map(x=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x.name||x.tag_name)}</span><button class="btn s" onclick="openUrl('${x.assets[0].browser_download_url}')">⬇</button></div>`).join('')||'Ainda nenhum.'}catch(e){$('#apkList').textContent='—'}}
 
 /* ============ SETTINGS ============ */
+/* ============ CRIAÇÕES ============ */
+let mineTab='all';
+function saveDoc(){if(!docMD)return;const L=store.get('docs',[]);const i=L.findIndex(d=>d.title===docTitle);const d={id:Date.now(),title:docTitle||'Documento',md:docMD,t:Date.now()};if(i>=0)L.splice(i,1);L.unshift(d);store.set('docs',L.slice(0,20))}
+function ago(t){if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':new Date(t).toLocaleDateString('pt-PT')}
+function mineItems(){const it=[];
+  sites.forEach(x=>it.push({k:'site',ic:'🌐',name:x.name,t:x.t||x.id,id:x.id}));
+  gal.forEach((x,i)=>it.push({k:'img',ic:'🎨',name:x.p||'Imagem',src:x.src,t:x.t||0,i}));
+  store.get('stories',[]).forEach((x,i)=>it.push({k:'story',ic:'📖',name:x.title,t:x.t||0,i}));
+  store.get('docs',[]).forEach((x,i)=>it.push({k:'doc',ic:'📄',name:x.title,t:x.t,i}));
+  return it.sort((a,b)=>(b.t||0)-(a.t||0))}
+function drawMine(){const all=mineItems();const tabs=[['all','Tudo'],['site','Sites'],['img','Imagens'],['story','Histórias'],['doc','PDFs']];
+  $('#mineTabs').innerHTML=tabs.map(([k,n])=>`<button class="btn s ${mineTab===k?'p':''}" onclick="mineTab='${k}';drawMine()">${n} (${k==='all'?all.length:all.filter(x=>x.k===k).length})</button>`).join('');
+  const L=all.filter(x=>mineTab==='all'||x.k===mineTab);
+  $('#mineList').innerHTML=L.length?L.map(x=>`<div class="crt"><div class="th">${x.src?`<img src="${x.src}" alt="">`:x.ic}</div><div class="tx"><b>${esc(x.name)}</b><span>${{site:'Site',img:'Imagem',story:'História',doc:'Documento'}[x.k]} · ${ago(x.t)}</span></div>
+    <button class="btn s" onclick="mineOpen('${x.k}',${x.k==='site'?x.id:x.i})">Abrir</button><button class="btn s" onclick="mineDel('${x.k}',${x.k==='site'?x.id:x.i})">✕</button></div>`).join('')
+    :'<div class="mut" style="padding:24px 4px">Ainda não criaste nada aqui. Experimenta: «Cria um site para um café», «Desenha um leão neon» ou «História para o meu filho».</div>'}
+function mineOpen(k,v){
+  if(k==='site'){go('web');openSite(v)}
+  else if(k==='img'){go('img');setTimeout(()=>{const f=$$('#gal figure')[v];f&&f.scrollIntoView({block:'center'})},200)}
+  else if(k==='story'){const s=store.get('stories',[])[v];if(!s)return;story={title:s.title,chapters:s.chapters,style:s.style,imgs:[]};go('story');drawStory();
+    story.chapters.forEach((c,i)=>{const h=$('#sti'+i);if(h)h.textContent=''});$('#stPdf').disabled=$('#stRead').disabled=false;$('#stStatus').textContent=''}
+  else if(k==='doc'){const d=store.get('docs',[])[v];if(!d)return;go('pdf');showDoc(d.md,d.title)}}
+function mineDel(k,v){if(!confirm('Apagar esta criação?'))return;
+  if(k==='site'){sites=sites.filter(s=>s.id!==v);store.set('sites',sites);drawSites();if(site&&site.id===v)webNew()}
+  else if(k==='img'){gal.splice(v,1);store.set('gal',gal);drawGal()}
+  else{const key=k==='story'?'stories':'docs';const L=store.get(key,[]);L.splice(v,1);store.set(key,L)}
+  store._warned=0;drawMine()}
 function fillSettings(){const nw=$('#sNow');if(nw)nw.textContent=S.prov==='lumin'?'A usar: IA grátis LUMIN':'A usar: a tua chave ('+S.prov+')';$('#sProv').value=S.prov;$('#sBase').value=S.base;$('#sKey').value=S.key;$('#sModel').value=S.model;$('#sPKey').value=S.pkey;$('#sRepo').value=S.repo;$('#sGh').value=S.gh;$('#sName').value=S.name;$('#sSys').value=S.sys;$('#sHome').style.display=N&&N.openHomeSettings?'inline-flex':'none';keyHint()}
 function keyHint(){const p=PRESETS[$('#sProv').value];$('#sRes').innerHTML=p.key?`<a href="#" onclick="openUrl('${p.key}');return false">obter chave</a>`:''}
 $('#sProv').onchange=()=>{const p=PRESETS[$('#sProv').value];$('#sBase').value=p.base;$('#sModel').value=p.model;keyHint()};
