@@ -804,13 +804,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         askJob = viewModelScope.launch {
             try {
             val ctx = getApplication<Application>()
-            val cts = contacts.value.ifEmpty { withContext(Dispatchers.IO) { PhoneData.contacts(ctx) }.also { contacts.value = it } }
+            // Comandos rápidos primeiro (alarmes, tempo, lanterna…), antes de carregar contactos ou chamar a IA
             val smart = if (!commands) null else withContext(Dispatchers.Default) { Smart.handle(ctx, q, weather.value) }
             if (smart != null) {
                 chat.value = chat.value + ChatMsg(false, smart.text, smart.serviceId)
                 if (speak) speaker.speak(smart.text)
                 return@launch
             }
+            val cts = contacts.value.ifEmpty { withContext(Dispatchers.IO) { PhoneData.contacts(ctx) }.also { contacts.value = it } }
             val action = if (!commands) null else Actions.handle(ctx, q, apps.value, cts)
             if (action != null) {
                 chat.value = chat.value + ChatMsg(false, action)

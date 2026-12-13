@@ -205,8 +205,18 @@ object Actions {
     }
 
     /** Devolve a resposta do LUMIN se reconheceu um comando; null se é conversa normal. */
+    /** Tira as palavras de cortesia para os comandos funcionarem como se fala: «LUMIN, podes ligar à mãe, por favor?» → «ligar à mãe». */
+    fun stripFillers(n: String): String {
+        var t = n.trim().trimEnd('.', '!', '?', ' ')
+        t = t.replace(Regex("^(ei |hey |ola |oi )?lumin[,:]?\\s*"), "")
+        t = t.replace(Regex("[,]?\\s*(por favor|se faz favor|faz favor|obrigad[oa])$"), "")
+        t = t.replace(Regex("^(por favor|se faz favor|faz favor)[,]?\\s*"), "")
+        t = t.replace(Regex("^(podes|consegues|pode|podias|poderias|quero|queria|preciso de|preciso|gostava de|vamos)\\s+(me\\s+)?"), "")
+        return t.trim().trimEnd(',', '.', '!', '?', ' ')
+    }
+
     fun handle(ctx: Context, raw: String, apps: List<AppEntry>, contacts: List<Contact>): String? {
-        val t = norm(raw).trimEnd('.', '!', '?', ' ')
+        val t = stripFillers(norm(raw))
 
         // só o nome de uma app (ou com erro de escrita): abre-a
         if (t.length in 4..20 && t.split(' ').size <= 2 && !t.startsWith("ola") && !t.startsWith("oi")) {

@@ -98,4 +98,13 @@ class LogicTest {
         assertNull(WebIntent.query("abre o whatsapp hoje"))
         assertNull(WebIntent.query("olá, tudo bem"))
     }
+
+    @Test
+    fun commandsIgnorePoliteness() {
+        assertEquals("ligar a mae", Actions.stripFillers(norm("LUMIN, podes ligar à mãe, por favor?")))
+        assertEquals("abrir o whatsapp", Actions.stripFillers(norm("Consegues abrir o WhatsApp?")))
+        assertEquals("abre o youtube", Actions.stripFillers(norm("abre o youtube")))
+        assertEquals("ligar ao pedro", Actions.stripFillers(norm("Quero ligar ao Pedro")))
+        assertEquals("que horas sao", Actions.stripFillers(norm("Olá LUMIN que horas são?")))
+    }
 }

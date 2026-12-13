@@ -55,11 +55,11 @@ object Catalog {
         Service("apks", "Fábrica de APKs", "📦", "Transforma um site numa app Android.", Cat.IA),
         // Entretenimento
         Service("filmes", "LUMIN Filmes", "🎬", "Milhares de filmes e séries clássicos, a tocar na app.", Cat.ENTRETENIMENTO),
-        Service("kids", "LUMIN Kids", "😊", "Histórias ilustradas e narradas para crianças.", Cat.ENTRETENIMENTO),
-        Service("tv", "LUMIN TV", "📺", "Televisão online.", Cat.ENTRETENIMENTO, url = u("https://luminai.pt/tv/")),
-        Service("games", "LUMIN Games Natal", "🎄", "Jogos para explorar no Natal.", Cat.ENTRETENIMENTO,
+        Service("kids", "LUMIN Kids", "😊", "Histórias ilustradas e lidas em voz alta, criadas para os teus filhos.", Cat.ENTRETENIMENTO),
+        Service("tv", "LUMIN TV", "📺", "Os filmes LUMIN no ecrã grande da tua televisão.", Cat.ENTRETENIMENTO, url = u("https://luminai.pt/tv/")),
+        Service("games", "LUMIN Games Natal", "🎄", "Jogos na cloud para toda a família — sem instalar nada.", Cat.ENTRETENIMENTO,
             url = u("https://luminai.pt/games/"), apk = "LUMIN-AI-GAMES", match = listOf("games", "natal")),
-        Service("world", "LUMIN World", "🌍", "Jogo experimental.", Cat.ENTRETENIMENTO,
+        Service("world", "LUMIN World", "🌍", "Um mundo para explorar, construir e jogar (em testes).", Cat.ENTRETENIMENTO,
             apk = "LUMIN-World", match = listOf("world"), beta = true),
         Service("portorun", "Porto Run: Lendas", "⚽", "Cromos, quiz e manager das lendas do futebol.", Cat.ENTRETENIMENTO,
             apk = "PortoRun", match = listOf("porto run", "portorun")),
@@ -72,7 +72,7 @@ object Catalog {
         Service("ementas", "LUMIN Ementas", "🍽️", "Ementa semanal pelo teu orçamento, com lista de compras.", Cat.DIA),
         // Dinheiro
         Service("money", "LUMIN Money", "💰", "Cripto, câmbios e análise com IA.", Cat.DINHEIRO),
-        Service("financeiro", "LUMIN Financeiro", "📊", "Gestão financeira.", Cat.DINHEIRO,
+        Service("financeiro", "LUMIN Financeiro", "📊", "Controla despesas, receitas e orçamentos (em testes).", Cat.DINHEIRO,
             apk = "LUMIN-Financeiro", match = listOf("financeiro"), beta = true),
         Service("trader", "LUMIN AI Trader", "📈", "Análise de mercados com IA.", Cat.DINHEIRO,
             apk = "LUMIN-AI-Trader", match = listOf("trader"), beta = true),
@@ -84,11 +84,11 @@ object Catalog {
             url = u("https://luminai.pt/sd-dialer-empresas/")),
         Service("agentes", "Agentes IA", "🧠", "Agentes que atendem, vendem e automatizam.", Cat.EMPRESAS,
             url = u("https://luminai.pt/agentes-ia/")),
-        Service("jarvis", "LUMIN Jarvis Enterprise", "🦾", "Assistente IA para empresas.", Cat.EMPRESAS,
+        Service("jarvis", "LUMIN Jarvis Enterprise", "🦾", "Assistente com IA que responde, organiza e automatiza o trabalho da tua empresa (em testes).", Cat.EMPRESAS,
             apk = "LUMIN-AI-JARVIS", match = listOf("jarvis"), beta = true),
         Service("seguranca", "LUMIN Security AI", "🛡️", "Segurança e testes autorizados com IA.", Cat.EMPRESAS,
             url = u("https://luminai.pt/seguranca/"), apk = "LUMIN-Security", match = listOf("security", "seguranca"), beta = true),
-        Service("pro", "LUMIN Pro", "⭐", "Planos LUMIN AI para profissionais.", Cat.EMPRESAS,
+        Service("pro", "LUMIN Pro", "⭐", "Planos LUMIN AI com mais IA e apoio dedicado para profissionais.", Cat.EMPRESAS,
             url = u("https://luminai.pt/pro/")),
     ).filter { (BuildConfig.HEALTH || it.id != "emergency") && (BuildConfig.FIN || it.id != "money") }
         .mapNotNull { s ->
