@@ -63,7 +63,7 @@ import pt.lumin.launcher.Roles
 import pt.lumin.launcher.hasPerm
 import pt.lumin.launcher.start
 
-private const val STEPS = 6
+private const val STEPS = 3
 
 @Composable
 fun OnboardingScreen(vm: LauncherViewModel) {
@@ -95,12 +95,9 @@ fun OnboardingScreen(vm: LauncherViewModel) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (s) {
-                        0 -> WelcomeStep()
+                        0 -> WelcomeStep(vm)
                         1 -> StyleStep(vm)
-                        2 -> ProfileStep(vm)
-                        3 -> PermissionsStep()
-                        4 -> BrainStep(vm)
-                        else -> HomeStep()
+                        else -> ReadyStep(vm)
                     }
                 }
             }
@@ -130,16 +127,21 @@ private fun Title(text: String) =
 private fun Sub(text: String) = Text(text, color = TextDim, fontSize = 15.sp, lineHeight = 21.sp)
 
 @Composable
-private fun WelcomeStep() {
-    Spacer(Modifier.height(30.dp))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LuminOrb(120.dp, active = true) {} }
-    Spacer(Modifier.height(20.dp))
+private fun WelcomeStep(vm: LauncherViewModel) {
+    val name0 by vm.userName.collectAsStateWithLifecycle()
+    val city0 by vm.city.collectAsStateWithLifecycle()
+    var name by remember { mutableStateOf(name0) }
+    var city by remember { mutableStateOf(city0) }
+    LaunchedEffect(name, city) {
+        delay(400)
+        vm.saveProfile(name, city)
+    }
+    Spacer(Modifier.height(10.dp))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LuminOrb(96.dp, active = true) {} }
     Title("Olá, eu sou\no LUMIN.")
-    Sub(
-        "O teu telemóvel, mais inteligente. Falo contigo, faço chamadas e mensagens, marco alarmes, " +
-            "leio-te as notificações e ponho todos os serviços LUMIN AI à distância de um toque."
-    )
-    Text("Tudo em português. A IA corre no teu telemóvel.", color = Accent, fontFamily = Mono, fontSize = 12.sp)
+    Sub("Falo contigo, faço chamadas, marco alarmes, crio sites e imagens e ponho os serviços LUMIN AI à distância de um toque. Tudo em português.")
+    SearchField(name, { name = it }, "Como te chamas?")
+    SearchField(city, { city = it }, "A tua cidade, para o tempo (opcional)")
 }
 
 @Composable
@@ -150,31 +152,35 @@ private fun StyleStep(vm: LauncherViewModel) {
 }
 
 @Composable
-private fun ProfileStep(vm: LauncherViewModel) {
-    val name0 by vm.userName.collectAsStateWithLifecycle()
-    val city0 by vm.city.collectAsStateWithLifecycle()
-    var name by remember { mutableStateOf(name0) }
-    var city by remember { mutableStateOf(city0) }
-    LaunchedEffect(name, city) {
-        delay(400)
-        vm.saveProfile(name, city)
+private fun ReadyStep(vm: LauncherViewModel) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
+    Title("Quase\npronto.")
+    Sub("Um toque dá-me tudo o que preciso. Podes mudar cada coisa depois em Personalizar.")
+    PermissionsPanel(compact = true)
+    androidx.compose.runtime.key(tick) {
+        PermRow("🏠", "LUMIN como ecrã inicial", "O botão Início passa a abrir o LUMIN.", Roles.isDefaultHome(ctx)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val rm = ctx.getSystemService(RoleManager::class.java)
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                    runCatching { roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME)) }
+                        .onFailure { start(ctx, Intent(Settings.ACTION_HOME_SETTINGS)) }
+                    return@PermRow
+                }
+            }
+            start(ctx, Intent(Settings.ACTION_HOME_SETTINGS))
+        }
     }
-    Title("Como te\nchamas?")
-    Sub("Para te cumprimentar e mostrar o tempo da tua cidade.")
-    SearchField(name, { name = it }, "O teu nome")
-    SearchField(city, { city = it }, "A tua cidade (ex.: Porto)")
-}
-
-@Composable
-private fun PermissionsStep() {
-    Title("O que posso\nfazer por ti?")
-    Sub("Escolhe o que me deixas usar. Podes mudar isto quando quiseres em Personalizar.")
-    PermissionsPanel()
+    Text("A IA já funciona online e grátis. Podes instalar a IA sem internet mais tarde em Personalizar › Cérebro de IA.",
+        color = TextDim, fontSize = 12.sp)
 }
 
 /** Todas as funcionalidades que precisam de autorização — usado no arranque e em Personalizar. */
 @Composable
-fun PermissionsPanel() {
+fun PermissionsPanel(compact: Boolean = false) {
+    var showAll by remember { mutableStateOf(!compact) }
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
@@ -221,6 +227,12 @@ fun PermissionsPanel() {
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black)
             ) { Text(if (allDone) "✓ Tudo ativado" else "Ativar tudo de uma vez", fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 modifier = Modifier.padding(vertical = 6.dp)) }
+            if (!showAll) {
+                TextButton(onClick = { showAll = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Prefiro escolher uma a uma", color = TextDim, fontSize = 13.sp)
+                }
+            }
+            if (showAll) {
             PermSection("ESSENCIAL")
             PermRow("📞", "Chamadas e contactos", "Ligar e encontrar contactos por voz.",
                 hasPerm(ctx, Manifest.permission.READ_CONTACTS) && hasPerm(ctx, Manifest.permission.CALL_PHONE)) {
@@ -256,6 +268,7 @@ fun PermissionsPanel() {
             }
             PermRow("🎙️", "LUMIN no botão lateral", "Carrega sem largar o botão lateral para falares comigo.",
                 false, actionLabel = "Abrir") { pt.lumin.launcher.Roles.assistantSettings(ctx) }
+            }
         }
     }
 }
@@ -285,77 +298,4 @@ private fun PermRow(emoji: String, title: String, desc: String, granted: Boolean
         }
         Text(if (granted) "✓" else actionLabel, color = Accent, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = if (granted) 20.sp else 13.sp)
     }
-}
-
-@Composable
-private fun BrainStep(vm: LauncherViewModel) {
-    val ctx = LocalContext.current
-    val state by vm.brain.state.collectAsStateWithLifecycle()
-    val model by vm.brain.model.collectAsStateWithLifecycle()
-    val ram = remember { Device.ramGb(ctx) }
-    val recommended = if (ram >= 3.5) "gemma" else "leve"
-
-    Title("Escolhe o meu\ncérebro.")
-    Sub("Descarrego uma vez e depois funciono sem internet. O teu telemóvel tem ${"%.0f".format(ram)} GB de RAM.")
-    LuminBrain.MODELS.forEach { m ->
-        val selected = m.id == model.id && state !is BrainState.Missing && state !is BrainState.Error
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (selected) Accent.copy(alpha = 0.12f) else Surface1)
-                .border(1.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(18.dp))
-                .clickable { if (!(selected)) vm.brain.startDownload(m) }
-                .padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(m.name, color = Color.White, fontFamily = Syne, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                if (m.id == recommended) Text(
-                    "  RECOMENDADO", color = Accent, fontFamily = Mono, fontSize = 10.sp
-                )
-                Spacer(Modifier.weight(1f))
-                Text(if (m.approxMb >= 1000) "%.1f GB".format(m.approxMb / 1000f) else "${m.approxMb} MB", color = TextDim, fontFamily = Mono, fontSize = 12.sp)
-            }
-            Text(m.desc, color = TextDim, fontSize = 13.sp)
-        }
-    }
-    when (val s = state) {
-        is BrainState.Downloading -> {
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { s.progress }, modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Surface2
-            )
-            Text("A descarregar ${s.mb}/${s.totalMb} MB — podes continuar, termina sozinho.", color = TextDim, fontSize = 12.sp)
-        }
-        BrainState.Ready -> Text("✓ ${model.name} instalado e pronto.", color = Accent, fontSize = 13.sp)
-        is BrainState.Error -> Text(s.msg, color = Color(0xFFFF8A8A), fontSize = 13.sp)
-        else -> Text("Recomendo Wi-Fi. Podes saltar e escolher depois no chat.", color = TextDim, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun HomeStep() {
-    val ctx = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
-    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
-
-    Title("Último passo.")
-    Sub("Faz do LUMIN o teu ecrã inicial e fala comigo sem abrir nada.")
-    androidx.compose.runtime.key(tick) {
-        PermRow("🏠", "Ecrã inicial", "O botão Início passa a abrir o LUMIN.", Roles.isDefaultHome(ctx)) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val rm = ctx.getSystemService(RoleManager::class.java)
-                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
-                    runCatching { roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME)) }
-                        .onFailure { start(ctx, Intent(Settings.ACTION_HOME_SETTINGS)) }
-                    return@PermRow
-                }
-            }
-            start(ctx, Intent(Settings.ACTION_HOME_SETTINGS))
-        }
-    }
-    PermRow("🎙️", "LUMIN no botão lateral", "Em «Aplicação de assistente digital» escolhe LUMIN. Depois é só manter o botão premido.", false) {
-        Roles.assistantSettings(ctx)
-    }
-    Text("Podes rever esta introdução no menu do ecrã inicial (toque longo).", color = TextDim, fontSize = 12.sp)
 }
