@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +86,44 @@ fun ChristmasCard(vm: LauncherViewModel) {
             }
             XmasButton("🖼️ Fundos", Color(0xFF2A2A3A)) { vm.go(Screen.Wallpapers) }
         }
+        Spacer(Modifier.size(10.dp))
+        val ctx = LocalContext.current
+        Text(
+            "✨ Época da Alegria: memória → história → música → videoclip",
+            color = Color(0xFF140F05), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFE9C46A))))
+                .clickable { openAlegria(ctx, vm, "feed") }.padding(horizontal = 12.dp, vertical = 10.dp)
+        )
+    }
+}
+
+/** Campanha «Bem-vindo à época da alegria»: abre o percurso no LUMIN AI Studio (mesma conta LUMIN). */
+const val ALEGRIA_URL = "https://luminai.pt/studio/?from=launcher&utm_source=lumin_launcher&utm_medium=app&utm_campaign=epoca_alegria"
+
+fun openAlegria(ctx: android.content.Context, vm: LauncherViewModel, where: String) {
+    openWeb(ctx, vm, "$ALEGRIA_URL&utm_content=$where#alegria", "Época da Alegria")
+}
+
+/** Destaque na home (Modo Natal): preto e dourado, discreto. */
+@Composable
+fun AlegriaBanner(vm: LauncherViewModel) {
+    val ctx = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF07070B), Color(0xFF2A2112), Color(0xFF07070B))))
+            .border(1.dp, Gold.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+            .springClick { openAlegria(ctx, vm, "home") }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("✨", fontSize = 30.sp)
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("BEM-VINDO À ÉPOCA DA ALEGRIA", color = Gold, fontSize = 10.sp, fontFamily = Mono, letterSpacing = 2.sp)
+            Text("A tua vida. A tua história. A tua arte.", color = Color.White, fontSize = 16.sp, fontFamily = Syne, fontWeight = FontWeight.Bold)
+            Text("Uma memória vira história, música e videoclip", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+        }
+        Text("→", color = Gold, fontSize = 22.sp)
     }
 }
 
