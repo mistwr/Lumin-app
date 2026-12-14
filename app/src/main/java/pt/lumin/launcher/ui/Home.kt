@@ -278,6 +278,7 @@ private fun HomePage(vm: LauncherViewModel) {
     }
     val natalOn by vm.natal.collectAsStateWithLifecycle()
     val extras: @Composable () -> Unit = {
+        if (natalOn) AlegriaBanner(vm)
         if (natalOn) StoryBanner(vm)
         if (brain !is BrainState.Ready && brain !is BrainState.Downloading) {
             BrainCard(brain) { spec -> vm.brain.startDownload(spec ?: vm.brain.model.value) }
