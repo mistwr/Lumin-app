@@ -115,7 +115,7 @@ object ImageGen {
     private fun pollinations(prompt: String, style: ImgStyle, model: String, enhance: Boolean): ByteArray? {
         val seed = (0..999_999).random()
         val url = "https://image.pollinations.ai/prompt/" + URLEncoder.encode(prompt.take(700), "UTF-8").replace("+", "%20") +
-            "?width=${style.w}&height=${style.h}&nologo=true&private=true&model=$model&seed=$seed" + if (enhance) "&enhance=true" else ""
+            "?width=${style.w}&height=${style.h}&nologo=true&private=true&safe=true&model=$model&seed=$seed" + if (enhance) "&enhance=true" else ""
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 5_000; c.readTimeout = 12_000
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) LUMINLauncher/4")

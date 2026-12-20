@@ -110,6 +110,7 @@ fun GeneratedImage(vm: LauncherViewModel, m: ChatMsg) {
             }
             MiniAction("↗ Partilhar") { ImageGen.share(ctx, File(path)) }
             m.prompt?.let { p -> MiniAction("🔄 Outra") { vm.generateImage(p, echoUser = false, forced = st) } }
+            MiniAction("⚑ Denunciar") { pt.lumin.launcher.Safety.report(ctx, "imagem gerada por IA", "Pedido: ${m.prompt.orEmpty()}\nFicheiro: ${File(path).name}") }
         }
         m.prompt?.let { p ->
             Text(
@@ -138,6 +139,7 @@ fun FreeGallery(vm: LauncherViewModel, m: ChatMsg) {
     m.prompt?.let { p ->
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MiniAction("🎨 Gerar com IA") { vm.generateImage(p) }
+            MiniAction("⚑ Denunciar") { pt.lumin.launcher.Safety.report(ctx, "imagens encontradas", "Pesquisa: $p\n" + m.gallery.joinToString("\n") { it.thumb }) }
         }
     }
     open?.let { img ->

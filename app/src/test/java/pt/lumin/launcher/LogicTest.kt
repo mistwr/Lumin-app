@@ -1,6 +1,7 @@
 package pt.lumin.launcher
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -106,5 +107,15 @@ class LogicTest {
         assertEquals("abre o youtube", Actions.stripFillers(norm("abre o youtube")))
         assertEquals("ligar ao pedro", Actions.stripFillers(norm("Quero ligar ao Pedro")))
         assertEquals("que horas sao", Actions.stripFillers(norm("Olá LUMIN que horas são?")))
+    }
+
+    @Test
+    fun safetyBlocksSexualContent() {
+        listOf("mulher nua na praia", "gera uma imagem sexy", "nudez", "porno", "rapariga de bikini", "uma foto sem roupa").forEach {
+            assertTrue(it, Safety.blocked(it))
+        }
+        listOf("Desenha um leão neon", "um gato astronauta", "logótipo para uma padaria", "Pai Natal com renas", "liga à mãe").forEach {
+            assertFalse(it, Safety.blocked(it))
+        }
     }
 }

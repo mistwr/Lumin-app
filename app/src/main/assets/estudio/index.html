@@ -81,6 +81,7 @@ label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px;font-family
 .busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;display:none;overflow:hidden;background:rgba(160,255,184,.12)}
 .busy.on{display:block}.busy i{position:absolute;top:0;height:100%;width:35%;background:var(--acc,#a0ffb8);animation:busy 1.1s ease-in-out infinite}
 @keyframes busy{0%{left:-35%}100%{left:100%}}
+.rep{display:block;margin-top:6px;background:none;border:0;color:var(--mut);font-size:11px;padding:0;cursor:pointer}
 .crt{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:rgba(255,255,255,.02)}
 .crt .th{width:54px;height:54px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:24px;background:#151726;overflow:hidden}
 .crt .th img{width:100%;height:100%;object-fit:cover}.crt .tx{flex:1;min-width:0}.crt .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -425,8 +426,19 @@ function home(){hist.length=0;if(cur!=='home'){$('#'+cur).classList.remove('on')
 window.luminBack=function(){if($('#player').classList.contains('on')){closePlayer();return true}if($('#inapp').classList.contains('on')){closeInApp();return true}if(cur==='home')return false;const p=hist.pop()||'home';$('#'+cur).classList.remove('on');cur=p;$('#'+p).classList.add('on');return true};
 
 /* ============ AI ============ */
+/* ============ SEGURANÇA (política Google Play: conteúdo sexual / conteúdo gerado por IA) ============ */
+const UNSAFE=/\b(nu|nua|nus|nuas|nudez|nude|nudes|naked|nsfw|porn\w*|sexo|sexual\w*|sexy|sensual\w*|erotic\w*|erotica|erotico|hentai|lingerie|topless|seios?|mamas?|boobs?|tits?|mamilos?|nipples?|genita\w*|penis|vagina|vulva|pila|cona|bunda|strip\w*|onlyfans|fetich\w*|fetish\w*|bdsm|orgasm\w*|masturb\w*|ejacul\w*|violac\w*|estupr\w*|rape|incest\w*|pedofil\w*|pedo|loli\w*|shota\w*|gore|decapit\w*|desmembr\w*|mutila\w*|biquini|bikini|roupa interior|underwear|cuecas|sutia|despid[oa]s?|sem roupa|undress\w*|seduc\w*|provocante)\b/;
+const normTxt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function unsafe(t){return UNSAFE.test(normTxt(t))}
+const REFUSAL='Não posso criar esse tipo de conteúdo. O LUMIN não gera conteúdo sexual, nudez nem violência gráfica. Experimenta pedir outra coisa! 🙂';
+const SAFE_RULE=' Nunca produzes conteúdo sexual, nudez, conteúdo sexualizado envolvendo menores, violência gráfica, ódio ou instruções perigosas; se te pedirem isso, recusas com simpatia numa frase.';
+function report(kind,content){
+  const body='Quero denunciar conteúdo gerado pelo LUMIN Estúdio.\n\nTipo: '+kind+'\nConteúdo:\n'+String(content||'').slice(0,1500)+'\n\nMotivo (opcional): ';
+  const u='mailto:miguelferreiranoss@gmail.com?subject='+encodeURIComponent('Denúncia de conteúdo — LUMIN Estúdio')+'&body='+encodeURIComponent(body);
+  try{if(N&&N.openInApp){location.href=u}else location.href=u}catch(e){location.href=u}
+  toast('Obrigado. A denúncia vai ser analisada.')}
 function sysPrompt(extra=''){
-  return `És o LUMIN, assistente pessoal do ecossistema LUMIN AI. Falas português de Portugal, de forma direta e útil.${S.name?' O utilizador chama-se '+S.name+'.':''} Data de hoje: ${new Date().toLocaleDateString('pt-PT')}. ${S.sys||''} ${extra}`.trim();
+  return `És o LUMIN, assistente pessoal do ecossistema LUMIN AI. Falas português de Portugal, de forma direta e útil.${S.name?' O utilizador chama-se '+S.name+'.':''} Data de hoje: ${new Date().toLocaleDateString('pt-PT')}. ${S.sys||''} ${extra}${SAFE_RULE}`.trim();
 }
 async function pickModel(){
   if(S.prov==='lumin')return null;
@@ -467,8 +479,8 @@ function jsonFrom(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.par
 /* ============ IMAGES ============ */
 function imgURL(prompt,w=1024,h=1024,seed=Math.floor(Math.random()*1e9)){
   const p=encodeURIComponent(prompt.slice(0,900));
-  return S.pkey?`https://gen.pollinations.ai/image/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true&key=${encodeURIComponent(S.pkey)}`
-               :`https://image.pollinations.ai/prompt/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true`;
+  return S.pkey?`https://gen.pollinations.ai/image/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true&safe=true&key=${encodeURIComponent(S.pkey)}`
+               :`https://image.pollinations.ai/prompt/${p}?model=flux&width=${w}&height=${h}&seed=${seed}&nologo=true&safe=true`;
 }
 let lastImg=0;
 async function genImage(prompt,w,h){
@@ -590,10 +602,11 @@ $('#appQ').oninput=()=>N&&drawApps();
 /* ============ CHAT ============ */
 let chatH=store.get('chat',[]);
 function md(t){let h=esc(t);h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h}
-function drawChat(){$('#msgs').innerHTML=chatH.length?chatH.map(m=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.img?`<img src="${m.img}">`:''}</div>`).join(''):'<div class="mut" style="margin:auto;text-align:center">Pergunta o que quiseres.<br>Diz "desenha…", "cria um site…", "escreve uma história…" e eu trato.</div>';$('#msgs').scrollTop=1e9}
+function drawChat(){$('#msgs').innerHTML=chatH.length?chatH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.img?`<img src="${m.img}">`:''}${m.role!=='user'?`<button class="rep" onclick="report('resposta do assistente',chatH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):'<div class="mut" style="margin:auto;text-align:center">Pergunta o que quiseres.<br>Diz "desenha…", "cria um site…", "escreve uma história…" e eu trato.</div>';$('#msgs').scrollTop=1e9}
 function clearChat(){chatH=[];store.set('chat',chatH);drawChat()}
 async function chatSend(t){
   t=t.trim();if(!t)return;
+  if(unsafe(t)){chatH.push({role:'user',content:t},{role:'assistant',content:REFUSAL});store.set('chat',chatH);drawChat();return}
   chatH.push({role:'user',content:t});drawChat();
   const el=document.createElement('div');el.className='m a';el.textContent='…';$('#msgs').appendChild(el);
   try{
@@ -615,6 +628,7 @@ let frameT=0;
 function paint(html,force){const now=Date.now();if(!force&&now-frameT<700)return;frameT=now;$('#webFrame').srcdoc=html+(force?'':'</body></html>')}
 async function webGen(prompt,edit){
   if(webBusy)return;prompt=prompt||$('#webIn').value.trim();if(!prompt)return toast('Descreve o site');
+  if(unsafe(prompt))return toast(REFUSAL,5000);
   webBusy=true;$('#webGo').disabled=$('#webEdit').disabled=true;$('#webStatus').textContent='a construir…';
   const msgs=[{role:'system',content:WEB_SYS}];
   if(edit&&site){msgs.push({role:'user',content:'Site atual:\n'+site.html},{role:'user',content:'Aplica esta alteração e devolve o HTML completo atualizado: '+prompt})}
@@ -640,11 +654,12 @@ function webToPdf(){if(!site)return toast('Gera um site primeiro');const d=new D
 
 /* ============ IMAGES UI ============ */
 let gal=store.get('gal',[]);
-function drawGal(){$('#gal').innerHTML=gal.map((g,i)=>`<figure><img src="${g.src}" alt=""><figcaption><button class="btn s" onclick="dlImg(${i})">⬇</button><button class="btn s" onclick="rmImg(${i})">✕</button></figcaption></figure>`).join('')}
+function drawGal(){$('#gal').innerHTML=gal.map((g,i)=>`<figure><img src="${g.src}" alt=""><figcaption><button class="btn s" onclick="dlImg(${i})">⬇</button><button class="btn s" onclick="rmImg(${i})">✕</button><button class="btn s" title="Denunciar" onclick="report('imagem gerada por IA','Pedido: '+gal[${i}].p);rmImg(${i})">⚑</button></figcaption></figure>`).join('')}
 async function dlImg(i){const b=await (await fetch(gal[i].src)).blob();saveBlob(b,'lumin-'+slug(gal[i].p)+'.jpg')}
 function rmImg(i){gal.splice(i,1);store.set('gal',gal);drawGal()}
 async function imgGen(){
   let p=$('#imgIn').value.trim();if(!p)return toast('Descreve a imagem');
+  if(unsafe(p))return toast(REFUSAL,5000);
   const [w,h]=$('#imgSize').value.split('x').map(Number);$('#imgGo').disabled=true;
   const fig=document.createElement('figure');fig.innerHTML='<div class="ld">a imaginar…</div>';$('#gal').prepend(fig);
   try{
@@ -665,6 +680,7 @@ $('#imgNote').textContent=S.pkey?'':'';
 let story=null;
 async function storyGen(){
   const p=$('#stIn').value.trim();if(!p)return toast('Sobre o que é a história?');
+  if(unsafe(p))return toast(REFUSAL,5000);
   const n=+$('#stLen').value,age=$('#stAge').value;$('#stGo').disabled=true;$('#stStatus').textContent='a escrever…';$('#stOut').innerHTML='';
   try{
     const out=await ai([{role:'system',content:'És um autor premiado de histórias em português de Portugal. Devolves só JSON válido.'},
@@ -710,7 +726,7 @@ function mdToPdf(md,title){const doc=newDoc();let y=pdfTitle(doc,title);
 let docMD='',docTitle='';
 function showDoc(text,title){docMD=text;docTitle=title||(text.match(/^#\s+(.+)/m)||[,'Documento'])[1];
   $('#pdfOut').style.display='block';$('#pdfOut').innerHTML=text.split('\n').map(l=>/^#\s/.test(l)?`<h1>${esc(l.slice(2))}</h1>`:/^##\s/.test(l)?`<h2>${esc(l.slice(3))}</h2>`:/^###+\s/.test(l)?`<h3>${esc(l.replace(/^#+\s/,''))}</h3>`:l.trim()?`<p>${md(l)}</p>`:'').join('');$('#pdfSave').disabled=false}
-async function pdfGen(){const p=$('#pdfIn').value.trim();if(!p)return toast('Descreve o documento');$('#pdfGo').disabled=true;$('#pdfStatus').textContent='a escrever…';
+async function pdfGen(){const p=$('#pdfIn').value.trim();if(!p)return toast('Descreve o documento');if(unsafe(p))return toast(REFUSAL,5000);$('#pdfGo').disabled=true;$('#pdfStatus').textContent='a escrever…';
   try{const out=await ai([{role:'system',content:sysPrompt('Escreves documentos profissionais em Markdown simples (# título, ## secções, listas com -, tabelas simples). Sem emojis. Usa [campos entre parênteses retos] para dados que não sabes. Nunca inventes dados oficiais, números de contribuinte ou assinaturas.')},{role:'user',content:`Tipo: ${$('#pdfType').value}. Pedido: ${p}`}],{temperature:.6,max:5000,onToken:(_,a)=>showDoc(a)});
     showDoc(out);saveDoc();$('#pdfStatus').textContent='✓ revê/edita o texto e gera o PDF'}catch(e){$('#pdfStatus').textContent='';toast(e.message,5000)}$('#pdfGo').disabled=false}
 $('#pdfGo').onclick=pdfGen;
@@ -767,7 +783,7 @@ function drawMine(){const all=mineItems();const tabs=[['all','Tudo'],['site','Si
   $('#mineTabs').innerHTML=tabs.map(([k,n])=>`<button class="btn s ${mineTab===k?'p':''}" onclick="mineTab='${k}';drawMine()">${n} (${k==='all'?all.length:all.filter(x=>x.k===k).length})</button>`).join('');
   const L=all.filter(x=>mineTab==='all'||x.k===mineTab);
   $('#mineList').innerHTML=L.length?L.map(x=>`<div class="crt"><div class="th">${x.src?`<img src="${x.src}" alt="">`:x.ic}</div><div class="tx"><b>${esc(x.name)}</b><span>${{site:'Site',img:'Imagem',story:'História',doc:'Documento'}[x.k]} · ${ago(x.t)}</span></div>
-    <button class="btn s" onclick="mineOpen('${x.k}',${x.k==='site'?x.id:x.i})">Abrir</button><button class="btn s" onclick="mineDel('${x.k}',${x.k==='site'?x.id:x.i})">✕</button></div>`).join('')
+    <button class="btn s" onclick="mineOpen('${x.k}',${x.k==='site'?x.id:x.i})">Abrir</button><button class="btn s" onclick="mineDel('${x.k}',${x.k==='site'?x.id:x.i})">✕</button><button class="btn s" title="Denunciar" onclick="report('${{site:'site',img:'imagem',story:'história',doc:'documento'}[x.k]} gerado por IA',${JSON.stringify(String(x.name)).replace(/"/g,'&quot;')})">⚑</button></div>`).join('')
     :'<div class="mut" style="padding:24px 4px">Ainda não criaste nada aqui. Experimenta: «Cria um site para um café», «Desenha um leão neon» ou «História para o meu filho».</div>'}
 function mineOpen(k,v){
   if(k==='site'){go('web');openSite(v)}
@@ -791,7 +807,8 @@ $('#sHome').onclick=()=>N&&N.openHomeSettings();
 
 /* ============ FILMES (Internet Archive, domínio público) ============ */
 const FM_CATS=[['Populares','collection:feature_films'],['Comédia','collection:Comedy_Films'],['Terror & Sci-Fi','collection:SciFi_Horror'],['Animação','collection:animationandcartoons'],['Cinema mudo','collection:silent_films'],['Séries TV','collection:classic_tv'],['Westerns','collection:feature_films AND subject:western'],['Crime','collection:feature_films AND (subject:crime OR subject:noir)']];
-const FM_BLOCK=/sex|nud|erot|xxx|porn|rarbg|yify|1080p|720p|bluray|blu-ray|torrent/i;
+const FM_BLOCK=/sex|nud|naked|erot|xxx|porn|adult|burlesque|strip|stag film|exploitation|nudist|naturist|lingerie|pin-?up|bikini|playboy|girlie|peep|cheesecake|seduc|lust|harem|rarbg|yify|1080p|720p|bluray|blu-ray|torrent/i;
+const FM_EXCL=' AND NOT subject:(sexploitation OR exploitation OR erotic OR erotica OR adult OR nudity OR nudist OR naturist OR burlesque OR striptease OR stag OR pornography OR "pin-up" OR lingerie OR "sex education" OR "sex hygiene") AND NOT collection:(adult_films OR sexploitation OR stag_films)';
 let fm={cat:0,q:'',page:1,inited:false},fmTrack=null;
 function filmsInit(){if(fm.inited)return;fm.inited=true;
   $('#fmCats').innerHTML=FM_CATS.map((c,i)=>`<span class="chip${i?'':' on'}" data-i="${i}">${c[0]}</span>`).join('');
@@ -803,8 +820,9 @@ async function fmLoad(reset){
   if(reset){fm.page=1;$('#fmGrid').innerHTML='<div class="mut">a carregar…</div>'}
   let q='mediatype:movies AND ('+FM_CATS[fm.cat][1]+')';
   if(fm.q)q='mediatype:movies AND (collection:feature_films OR collection:classic_tv OR collection:animationandcartoons OR collection:silent_films OR collection:Comedy_Films OR collection:SciFi_Horror) AND (title:('+fm.q.replace(/[():"]/g,' ')+') OR creator:('+fm.q.replace(/[():"]/g,' ')+'))';
-  const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&fl[]=year&fl[]=runtime&rows=36&page='+fm.page+'&sort[]=downloads+desc&output=json';
-  try{const j=await (await fetch(u)).json();const docs=j.response.docs.filter(d=>!FM_BLOCK.test(d.identifier+' '+d.title));
+  q+=FM_EXCL;
+  const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&fl[]=year&fl[]=runtime&fl[]=subject&fl[]=description&rows=36&page='+fm.page+'&sort[]=downloads+desc&output=json';
+  try{const j=await (await fetch(u)).json();const docs=j.response.docs.filter(d=>!FM_BLOCK.test(d.identifier+' '+d.title+' '+[].concat(d.subject||[]).join(' ')+' '+String(d.description||'').slice(0,600)));
     const html=docs.map(d=>posterHTML(d.identifier,d.title,d.year)).join('');
     if(reset)$('#fmGrid').innerHTML=html||'<div class="mut">Nada encontrado.</div>';else $('#fmGrid').insertAdjacentHTML('beforeend',html);
     $('#fmMore').style.display=j.response.numFound>fm.page*36?'inline-flex':'none';

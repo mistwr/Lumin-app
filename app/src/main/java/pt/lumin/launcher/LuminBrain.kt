@@ -72,7 +72,7 @@ class LuminBrain(private val app: Application, private val scope: CoroutineScope
             Dás respostas curtas e úteis (2 a 4 frases), a não ser que te peçam mais detalhe.
             Também conheces os serviços LUMIN: poupar na fatura da luz, gás, internet e telemóvel com a Soluções Diferentes,
             LUMIN Filmes, LUMIN Ementas, LUMIN Games e LUMIN Webcraft (sites para empresas).
-        """.trimIndent().replace("\n", " ")
+        """.trimIndent().replace("\n", " ") + " " + Safety.RULE
 
         /** Exemplo que "ancora" o tom do modelo — evita respostas de recusa nos modelos pequenos. */
         val EXAMPLE = listOf(

@@ -237,6 +237,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun searchImages(query: String) {
         if (thinking.value || query.isBlank()) return
         chat.value = chat.value + ChatMsg(true, "🔎 Imagens: $query")
+        if (Safety.blocked(query)) { chat.value = chat.value + ChatMsg(false, Safety.REFUSAL); return }
         viewModelScope.launch {
             thinking.value = true
             val idx = chat.value.size
@@ -260,6 +261,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
         val style = forced ?: imgStyle.value ?: ImgStyle.detect(norm(p))
         if (echoUser) chat.value = chat.value + ChatMsg(true, "${style.emoji} $p")
+        if (Safety.blocked(p)) { chat.value = chat.value + ChatMsg(false, Safety.REFUSAL); return }
         val ramOk = imageEngine.ramOk()
         val local = false // motor de difusão suspenso até validação ABI protobuf
         viewModelScope.launch {
@@ -769,6 +771,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val speak = viaVoice || speakReplies.value
         val history = chat.value.drop(1)
         chat.value = chat.value + ChatMsg(true, q)
+        if (Safety.blocked(q)) { chat.value = chat.value + ChatMsg(false, Safety.REFUSAL); if (speak) speaker.speak(Safety.REFUSAL); return }
         // Textos longos (ex.: página enviada pelo LUMIN Browser) vão direto para a IA, sem comandos.
         val commands = q.length <= 220
         if (commands) norm(q).let { n ->

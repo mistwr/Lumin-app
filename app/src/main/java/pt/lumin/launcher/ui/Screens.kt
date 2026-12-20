@@ -607,6 +607,11 @@ fun ChatScreen(vm: LauncherViewModel) {
                     Spacer(Modifier.size(8.dp))
                     Column(Modifier.weight(1f)) {
                         Bubble(m.text, fromMe = false)
+                        if (m.text.length > 20 && m.image == null && m.gallery.isEmpty() && m !== msgs.first()) Text(
+                            "⚑ Denunciar", color = TextDim, fontSize = 11.sp,
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp).clip(RoundedCornerShape(8.dp))
+                                .clickable { pt.lumin.launcher.Safety.report(ctx, "resposta do assistente", m.text) }.padding(4.dp)
+                        )
                         if (m.image != null && m.generated) GeneratedImage(vm, m)
                         if (m.gallery.isNotEmpty()) FreeGallery(vm, m)
                         if (m.retry && m.prompt != null) Row(Modifier.padding(top = 6.dp)) {
