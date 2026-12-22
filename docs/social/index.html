@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LUMIN Social — a rede social que funciona sem internet</title>
+<meta name="description" content="Fotos, histórias e mensagens — mesmo sem internet. Feito no Porto pela LUMIN AI.">
+<meta name="theme-color" content="#000000">
+<style>
+  :root { --bg:#000; --card:#111114; --line:#26262b; --text:#f5f5f5; --sub:#a8a8a8; --brand:linear-gradient(135deg,#ffb347,#ff2e7e 55%,#7b4dff); }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  body { background:var(--bg); color:var(--text); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; min-height:100vh }
+  main { max-width:460px; margin:0 auto; padding:28px 22px 48px }
+  .logo { font-weight:900; font-size:42px; letter-spacing:1px; background:var(--brand); -webkit-background-clip:text; background-clip:text; color:transparent; line-height:1 }
+  .logo span { color:var(--text); -webkit-text-fill-color:var(--text); font-weight:400; font-size:24px }
+  .tag { color:var(--sub); margin:10px 0 26px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:22px; text-align:center; margin-bottom:18px }
+  .ring { width:104px; height:104px; border-radius:50%; padding:4px; background:var(--brand); margin:0 auto 12px }
+  .av { width:100%; height:100%; border-radius:50%; background:#222 ; border:4px solid var(--card); display:flex; align-items:center; justify-content:center; font-size:46px }
+  h1 { font-size:22px } .bio { color:var(--sub); font-size:14px; margin-top:4px; word-break:break-word }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; font-weight:700; border-radius:14px; padding:15px; margin-top:12px; font-size:16px }
+  .primary { background:var(--brand); color:#fff } .ghost { background:#262626; color:var(--text) }
+  ul { list-style:none; text-align:left; margin-top:6px } li { padding:9px 0; border-bottom:1px solid var(--line); font-size:15px } li:last-child { border:0 }
+  .small { color:var(--sub); font-size:12.5px; text-align:left; margin-top:12px }
+  footer { color:var(--sub); font-size:12px; text-align:center; margin-top:26px }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">LUMIN <span>social</span></div>
+  <p class="tag">Fotos, histórias e mensagens — mesmo sem internet.</p>
+
+  <section class="card" id="profile" hidden>
+    <div class="ring"><div class="av" id="av">😎</div></div>
+    <h1 id="name">Alguém</h1>
+    <p class="bio" id="bio">está no LUMIN Social</p>
+    <a class="btn primary" id="open" href="#">Abrir perfil na app</a>
+    <p class="small">Não abriu? Instala primeiro a app aqui em baixo e volta a ler o código.</p>
+  </section>
+
+  <section class="card">
+    <a class="btn primary" href="LUMIN-Social.apk" download>⬇ Descarregar para Android</a>
+    <a class="btn ghost" href="#como">Como instalar</a>
+    <ul>
+      <li>📸 Publicações com fotos, histórias de 24 h e comentários</li>
+      <li>📴 Funciona offline — envia quando a rede voltar</li>
+      <li>📡 Radar: partilha com quem está perto, sem rede</li>
+      <li>✨ LUMIN IA no telemóvel, de graça</li>
+      <li>🔐 Sem número nem email · mensagens encriptadas</li>
+    </ul>
+  </section>
+
+  <section class="card" id="como" style="text-align:left">
+    <h1 style="font-size:18px">Como instalar</h1>
+    <ul>
+      <li>1. Toca em <b>Descarregar para Android</b>.</li>
+      <li>2. Abre o ficheiro <b>LUMIN-Social.apk</b> nas transferências.</li>
+      <li>3. Se o telemóvel pedir, permite <b>instalar apps desta fonte</b>.</li>
+      <li>4. Abre a app, cria o teu perfil e já está.</li>
+    </ul>
+    <p class="small">Versão de teste, distribuída diretamente pela LUMIN AI (ainda não está na Play Store).</p>
+  </section>
+
+  <footer>Feito no Porto pela LUMIN AI · <a href="../privacidade.html" style="color:var(--sub)">Privacidade</a></footer>
+</main>
+<script>
+(function () {
+  const u = new URLSearchParams(location.search).get("u") || "";
+  if (!/^npub1[02-9ac-hj-np-z]{58}$/.test(u)) return;
+  document.getElementById("profile").hidden = false;
+  document.getElementById("open").href = "luminsocial://u/" + u;
+  // nome e bio públicos do perfil (protocolo aberto Nostr)
+  const CH = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+  const d = u.slice(5, -6).split("").map(c => CH.indexOf(c));
+  let acc = 0, bits = 0, hex = "";
+  for (const v of d) { acc = (acc << 5) | v; bits += 5; while (bits >= 8) { bits -= 8; hex += ((acc >> bits) & 255).toString(16).padStart(2, "0"); } }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let done = false;
+  ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"].forEach(url => {
+    try {
+      const ws = new WebSocket(url);
+      ws.onopen = () => ws.send(JSON.stringify(["REQ", "p", { kinds: [0], authors: [hex], limit: 1 }]));
+      ws.onmessage = m => {
+        const a = JSON.parse(m.data);
+        if (a[0] === "EVENT" && !done) {
+          done = true;
+          const p = JSON.parse(a[2].content || "{}");
+          if (p.display_name || p.name) document.getElementById("name").innerHTML = esc(p.display_name || p.name);
+          if (p.about) document.getElementById("bio").innerHTML = esc(p.about);
+          if (p.lumin_emoji) document.getElementById("av").textContent = p.lumin_emoji;
+        }
+        if (a[0] === "EOSE") ws.close();
+      };
+      setTimeout(() => ws.close(), 6000);
+    } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
