@@ -81,6 +81,7 @@ label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px;font-family
 .busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;display:none;overflow:hidden;background:rgba(160,255,184,.12)}
 .busy.on{display:block}.busy i{position:absolute;top:0;height:100%;width:35%;background:var(--acc,#a0ffb8);animation:busy 1.1s ease-in-out infinite}
 @keyframes busy{0%{left:-35%}100%{left:100%}}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts button{background:#0b0c13;border:1px solid var(--line);color:var(--mut);border-radius:999px;font-size:12px;padding:5px 10px}
 .rep{display:block;margin-top:6px;background:none;border:0;color:var(--mut);font-size:11px;padding:0;cursor:pointer}
 .crt{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:rgba(255,255,255,.02)}
 .crt .th{width:54px;height:54px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:24px;background:#151726;overflow:hidden}
@@ -207,12 +208,21 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
   <div class="top"><button class="back" onclick="home()">‹</button><h2>Agentes LUMIN</h2><span class="sp"></span><span class="status" id="agMode"></span></div>
   <input id="agQ" placeholder="🔍 Procurar agente (vendas, TikTok, contrato, app…)" style="width:100%;margin:2px 0 10px">
   <button class="ps on" onclick="go('team')" style="margin-bottom:12px"><span class="e">👥</span><span><b>Equipa LUMIN</b><small>Vários agentes trabalham juntos no teu objetivo e entregam um plano final</small></span></button>
+  <button class="ps" id="meCard" onclick="meOpen()" style="margin-bottom:12px"></button>
+  <div id="meForm" class="tm" style="display:none">
+    <h4>🙋 Sobre mim <span class="r">os agentes usam isto para responder à tua medida</span></h4>
+    <input id="meName" placeholder="O teu nome" style="width:100%;margin:4px 0">
+    <input id="meWork" placeholder="O que fazes / o teu negócio (ex.: pastelaria, vendas MEO, cabeleireiro)" style="width:100%;margin:4px 0">
+    <input id="meCity" placeholder="Cidade (ex.: Porto)" style="width:100%;margin:4px 0">
+    <textarea id="meGoal" placeholder="O teu grande objetivo agora (ex.: mais clientes ao fim de semana)" style="min-height:60px"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn p" onclick="meSave()">Guardar</button><button class="btn" onclick="meClose()">Fechar</button></div>
+  </div>
   <div class="chips" id="agCats"></div>
   <div id="agList" style="margin-top:12px"></div>
   <p class="mut" style="font-size:11.5px;margin:18px 4px 30px">Agentes baseados em <b>The Agency</b> (agency-agents, licença MIT). Respondem sempre em português. Com internet usam a IA grátis da LUMIN; sem internet usam a IA instalada no telemóvel.</p>
 </section>
 <section class="view" id="agent">
-  <div class="top"><button class="back" onclick="go('agents')">‹</button><h2 id="agName" style="font-size:17px">Agente</h2><span class="sp"></span><button class="btn s" onclick="agClear()">Limpar</button></div>
+  <div class="top"><button class="back" onclick="go('agents')">‹</button><h2 id="agName" style="font-size:17px">Agente</h2><span class="sp"></span><button class="btn s" id="agFav" onclick="agFavToggle()">☆</button><button class="btn s" onclick="agClear()">Limpar</button></div>
   <div class="msgs" id="agMsgs"></div>
   <div class="chips" id="agIdeas" style="padding:6px 2px"></div>
   <form class="compose" id="agForm">
@@ -681,7 +691,7 @@ const TEAMS=[
  {e:'✏️',n:'Equipa à medida',d:'Escolhes tu os agentes',a:[]},
 ];
 let tmSel=0,tmPick=[],tmRun=false;
-function teamInit(){
+function teamInit(){if(!$('#tmGoal').value&&ME().goal)$('#tmGoal').value=(ME().work?ME().work+': ':'')+ME().goal;
   $('#tmPresets').innerHTML=TEAMS.map((t,i)=>`<button class="ps${i===tmSel?' on':''}" data-i="${i}"><span class="e">${t.e}</span><span><b>${esc(t.n)}</b><small>${esc(t.d)}${t.a.length?' · '+t.a.length+' agentes':''}</small></span></button>`).join('');
   $('#tmPresets').onclick=e=>{const b=e.target.closest('.ps');if(!b)return;tmSel=+b.dataset.i;teamInit()};
   const custom=!TEAMS[tmSel].a.length;$('#tmCustom').style.display=custom?'block':'none';
@@ -691,7 +701,7 @@ function teamInit(){
 function tmPastDraw(){const L=store.get('teams',[]);$('#tmPast').innerHTML=L.length?'<div class="agh">Trabalhos anteriores</div>'+L.map((t,i)=>`<button class="ps" onclick="tmShowPast(${i})"><span class="e">${t.e}</span><span><b>${esc(t.goal.slice(0,60))}</b><small>${esc(t.team)} · ${ago(t.t)}</small></span></button>`).join(''):''}
 function tmCard(a,role,cls=''){const d=document.createElement('div');d.className='tm '+cls;d.innerHTML=`<h4>${a.emoji} ${esc(a.name)} <span class="r">${esc(role)}</span></h4><div class="b">⏳ À espera da vez…</div>`;$('#tmOut').appendChild(d);return d.querySelector('.b')}
 async function tmAsk(a,sysExtra,user,onTok){
-  const sys=(a.prompt||'')+`\n\nESTÁS NUMA EQUIPA LUMIN de vários especialistas. ${sysExtra}\nREGRAS: responde SEMPRE em português de Portugal; sê concreto e prático, adaptado a Portugal; usa títulos curtos e listas; no máximo 300 palavras; não repitas o que os colegas já disseram; não inventes factos, preços oficiais nem leis.${SAFE_RULE}`;
+  const sys=(a.prompt||'')+`\n\nESTÁS NUMA EQUIPA LUMIN de vários especialistas. ${sysExtra}\nREGRAS: responde SEMPRE em português de Portugal; sê concreto e prático, adaptado a Portugal; usa títulos curtos e listas; no máximo 300 palavras; não repitas o que os colegas já disseram; não inventes factos, preços oficiais nem leis.${meLine()}${SAFE_RULE}`;
   if(navigator.onLine){try{return await ai([{role:'system',content:sys},{role:'user',content:user}],{onToken:(_,all)=>onTok(all)})}catch(e){if(!agLocal())throw e}}
   if(!agLocal())throw new Error('Sem internet. Instala a IA no telemóvel em ⚙ Cérebro para usar a equipa offline.');
   return await new Promise((ok,no)=>{const id='t'+Date.now();agLocalCb[id]={tok:onTok,ok,no};N.localAsk(id,`És ${a.name}: ${a.line}. ${sysExtra} Responde em português de Portugal, curto e prático.`,user.slice(-1500))})}
@@ -719,10 +729,20 @@ async function teamGo(){if(tmRun)return;const goal=$('#tmGoal').value.trim();if(
     docMD=full;docTitle=title;saveDoc();
     const bar=document.createElement('div');bar.className='row';bar.style.cssText='gap:8px;flex-wrap:wrap;margin:6px 0 16px';
     bar.innerHTML=`<button class="btn p" onclick="tmPdf()">📄 Guardar PDF</button><button class="btn" onclick="tmShare()">📤 Partilhar</button>${T.web?'<button class="btn" onclick="tmWeb()">🌐 Criar o site</button>':''}`;
-    $('#tmOut').appendChild(bar);$('#tmStatus').textContent='✅ pronto';tmPastDraw();
+    $('#tmOut').appendChild(bar);tmReviseBox();$('#tmStatus').textContent='✅ pronto';tmPastDraw();
   }catch(e){$('#tmStatus').textContent='';const b=document.createElement('div');b.className='bad';b.textContent=e.message;$('#tmOut').appendChild(b)}
   finally{tmRun=false;$('#tmGo').disabled=false}}
 function tmLast(){return store.get('teams',[])[0]}
+function tmReviseBox(){const d=document.createElement('form');d.className='compose';d.style.marginBottom='20px';d.innerHTML='<textarea id="tmRev" placeholder="Pede alterações ao plano (ex.: orçamento de 50€, só tenho tempo ao fim de semana)"></textarea><button class="btn p">✏️</button>';
+  d.onsubmit=e=>{e.preventDefault();tmRevise($('#tmRev').value)};$('#tmOut').appendChild(d)}
+async function tmRevise(req){req=(req||'').trim();if(!req||tmRun)return;if(unsafe(req))return toast(REFUSAL,4000);const t=tmLast();if(!t)return;tmRun=true;
+  const boss={name:'Coordenador LUMIN',emoji:'🧭',line:'ajusta o plano',prompt:'És o Coordenador da Equipa LUMIN e ajustas planos ao pedido do cliente.'};
+  const el=tmCard(boss,'plano revisto','final');el.textContent='✍️ A ajustar…';el.closest('.tm').scrollIntoView({behavior:'smooth'});
+  try{const plan=await tmAsk(boss,'O TEU PAPEL: reescreve o PLANO FINAL completo incorporando o pedido de alteração. Começa com "# " e um título. Até 450 palavras.',`OBJETIVO: ${t.goal}\n\nPLANO ATUAL:\n${t.md.slice(0,5000)}\n\nPEDIDO DE ALTERAÇÃO: ${req}`,x=>{el.innerHTML=md(x)});
+    el.innerHTML=md(plan);const full=plan+'\n\n---\n\n## Versão anterior\n\n'+t.md.split('\n---\n')[0];const title=(plan.match(/^#\s+(.+)/m)||[,t.title])[1];
+    const L=store.get('teams',[]);L[0]={...t,md:full,title,t:Date.now()};store.set('teams',L);docMD=full;docTitle=title;saveDoc();
+    const bar=document.createElement('div');bar.className='row';bar.style.cssText='gap:8px;flex-wrap:wrap;margin:6px 0 16px';bar.innerHTML='<button class="btn p" onclick="tmPdf()">📄 Guardar PDF</button><button class="btn" onclick="tmShare()">📤 Partilhar</button>';$('#tmOut').appendChild(bar);tmReviseBox()}
+  catch(e){el.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}finally{tmRun=false}}
 function tmPdf(){const t=tmLast();if(t)saveBlob(mdToPdf(t.md,t.title).output('blob'),slug(t.title)+'.pdf')}
 function tmShare(){const t=tmLast();if(!t)return;const txt=t.md.replace(/\n## O trabalho de cada especialista[\s\S]*$/,'')+'\n\nFeito com a Equipa LUMIN';if(N&&N.share)N.share(txt);else navigator.clipboard&&navigator.clipboard.writeText(txt)}
 function tmWeb(){const t=tmLast();if(!t)return;$('#webIn').value=('Site para: '+t.goal+'\n\nUsa este plano da equipa:\n'+t.md).slice(0,3500);go('web')}
@@ -737,13 +757,34 @@ const GAMES=[['🔫','LUMIN Run & Gun','Ação arcade feita pela LUMIN — dispa
 function gamesInit(){$('#gmList').innerHTML=GAMES.map(([e,n,d,u],i)=>`<button class="ag" onclick="gameOpen(${i})"><span class="e">${e}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span></button>`).join('')}
 function gameOpen(i){const g=GAMES[i];if(N&&N.openInApp)N.openInApp(g[3],g[1]);else location.href=g[3]}
 
+/* ============ SOBRE MIM / FAVORITOS / AÇÕES ============ */
+const ME=()=>store.get('me',{});
+function meLine(){const m=ME();const p=[];if(m.name)p.push('chama-se '+m.name);if(m.work)p.push('trabalha em/tem: '+m.work);if(m.city)p.push('está em '+m.city);if(m.goal)p.push('o objetivo atual é: '+m.goal);
+  return p.length?`\n\nSOBRE O UTILIZADOR (usa para personalizar exemplos e conselhos, sem repetir isto a cada resposta): ${p.join('; ')}.`:''}
+function meCardDraw(){const m=ME();$('#meCard').innerHTML=`<span class="e">🙋</span><span><b>${m.name?esc('Olá, '+m.name):'Sobre mim'}</b><small>${m.work?esc(m.work+(m.city?' · '+m.city:'')):'Diz quem és e o teu negócio: todos os agentes respondem à tua medida'}</small></span>`}
+function meOpen(){const m=ME();$('#meName').value=m.name||S.name||'';$('#meWork').value=m.work||'';$('#meCity').value=m.city||'';$('#meGoal').value=m.goal||'';$('#meForm').style.display='block';$('#meCard').style.display='none'}
+function meClose(){$('#meForm').style.display='none';$('#meCard').style.display='flex';meCardDraw()}
+function meSave(){const m={name:$('#meName').value.trim().slice(0,40),work:$('#meWork').value.trim().slice(0,120),city:$('#meCity').value.trim().slice(0,40),goal:$('#meGoal').value.trim().slice(0,200)};
+  if([m.name,m.work,m.city,m.goal].some(unsafe))return toast(REFUSAL,4000);store.set('me',m);meClose();toast('Guardado ✓ Os agentes já te conhecem')}
+const favs=()=>store.get('ag_favs',[]),recents=()=>store.get('ag_recent',[]);
+function agFavToggle(){if(!agCur)return;let f=favs();f=f.includes(agCur.id)?f.filter(x=>x!==agCur.id):[agCur.id,...f];store.set('ag_favs',f);$('#agFav').textContent=f.includes(agCur.id)?'★':'☆'}
+function agActs(i,list){return `<div class="acts"><button onclick="actCopy(${i},'${list}')">📋 Copiar</button><button onclick="actSpeak(${i},'${list}')">🔊 Ouvir</button><button onclick="actPdf(${i},'${list}')">📄 PDF</button><button onclick="actShare(${i},'${list}')">📤 Partilhar</button>${list==='ag'?`<button onclick="actPass(${i})">➡️ Passar a…</button>`:''}</div>`}
+function actTxt(i,list){return (list==='ag'?agH:chatH)[i].content}
+function actCopy(i,l){const t=actTxt(i,l);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado ✓')).catch(()=>{N&&N.share&&N.share(t)})}
+function actSpeak(i,l){speak(actTxt(i,l))}
+function actShare(i,l){const t=actTxt(i,l)+'\n\n— Feito com LUMIN';if(N&&N.share)N.share(t);else actCopy(i,l)}
+function actPdf(i,l){const t=actTxt(i,l);const title=(t.match(/^#\s+(.+)/m)||[,(agCur&&l==='ag'?agCur.name:'LUMIN')+' — resposta'])[1];saveBlob(mdToPdf(t,title).output('blob'),slug(title)+'.pdf');docMD=t;docTitle=title;saveDoc()}
+let agPassText='';
+function actPass(i){agPassText=actTxt(i,'ag');const from=agCur;go('agents');toast('Escolhe o agente que vai continuar o trabalho',3500);agPassFrom=from}
+let agPassFrom=null;
+
 /* ============ AGENTES LUMIN ============ */
 let agCat='Destaques',agCur=null,agH={};
 const AG_CATS=['Destaques','Vendas e Negócio','Marketing e Redes','Criar e Design','Programar','Dinheiro','Estudo e Escrita','Vida e Carreira','Jogos','Especialistas','Segurança','Mapas e GIS','Todos'];
 function agLoad(){return new Promise((ok,no)=>{if(window.AGENTS)return ok();const sc=document.createElement('script');sc.src='agents.js';sc.onload=ok;sc.onerror=()=>no(new Error('Não consegui abrir os agentes'));document.head.appendChild(sc)})}
 function agLocal(){try{return !!(N&&N.localReady&&N.localReady())}catch(e){return false}}
 function agModeTxt(){$('#agMode').textContent=navigator.onLine?'🌐 online':(agLocal()?'📱 no telemóvel':'📴 sem IA')}
-async function agentsInit(){agModeTxt();
+async function agentsInit(){agModeTxt();meCardDraw();
   $('#agCats').innerHTML=AG_CATS.map(c=>`<button class="chip${c===agCat?' on':''}" data-c="${c}">${c}</button>`).join('');
   $('#agCats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;agCat=c;agentsInit()};
   if(!window.AGENTS){$('#agList').innerHTML='<div class="mut">A abrir a biblioteca…</div>';try{await agLoad()}catch(e){$('#agList').innerHTML='<div class="bad">'+esc(e.message)+'</div>';return}}
@@ -753,20 +794,25 @@ function agDraw(){const q=normTxt($('#agQ').value||'');
   if(q||agCat!=='Destaques'){L.sort((a,b)=>b.top-a.top)}
   const row=a=>`<button class="ag" onclick="agOpen('${a.id}')"><span class="e">${a.emoji}</span><span><b>${esc(a.name)}</b><small>${esc(a.line)}</small></span></button>`;
   if(agCat==='Destaques'&&!q){const by={};L.forEach(a=>(by[a.cat]=by[a.cat]||[]).push(a));
-    $('#agList').innerHTML=Object.entries(by).map(([c,l])=>`<div class="agh">${esc(c)}</div>`+l.map(row).join('')).join('')+`<div class="agh">E mais ${AGENTS.length-L.length} especialistas em “Todos”</div>`}
+    const pick=ids=>ids.map(id=>AGENTS.find(a=>a.id===id)).filter(Boolean);
+    const F=pick(favs()),R=pick(recents().filter(id=>!favs().includes(id))).slice(0,4);
+    const top=(F.length?'<div class="agh">★ Favoritos</div>'+F.map(row).join(''):'')+(R.length?'<div class="agh">Recentes</div>'+R.map(row).join(''):'');
+    $('#agList').innerHTML=top+Object.entries(by).map(([c,l])=>`<div class="agh">${esc(c)}</div>`+l.map(row).join('')).join('')+`<div class="agh">E mais ${AGENTS.length-L.length} especialistas em “Todos”</div>`}
   else $('#agList').innerHTML=L.length?L.map(row).join(''):'<div class="mut">Nenhum agente encontrado.</div>'}
 $('#agQ').oninput=()=>window.AGENTS&&agDraw();
 const AG_IDEAS={'lumin-vendas':['Treina-me: faz de cliente difícil','Responde a "vou pensar"','Guião para porta-a-porta de fibra'],
  'marketing-tiktok-strategist':['5 ideias de vídeos para o meu negócio','Guião de 30 segundos','Melhor hora para publicar'],
  'legal-document-review':['Explica-me esta cláusula','Que riscos tem este contrato?'],'resume-tailor':['Melhora o meu CV para esta vaga']};
 function agOpen(id){agCur=AGENTS.find(a=>a.id===id);if(!agCur)return;agH=store.get('ag_'+id,[]);$('#agName').textContent=agCur.emoji+' '+agCur.name;
+  $('#agFav').textContent=favs().includes(id)?'★':'☆';store.set('ag_recent',[id,...recents().filter(x=>x!==id)].slice(0,12));
   const ideas=AG_IDEAS[id]||['O que sabes fazer?','Dá-me um plano passo a passo','Faz-me 3 perguntas para começar'];
   $('#agIdeas').innerHTML=ideas.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('');
-  $('#agIdeas').onclick=e=>{const t=e.target.dataset.t;if(t)agSend(t)};go('agent');agDrawMsgs()}
-function agDrawMsgs(){$('#agMsgs').innerHTML=agH.length?agH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.role!=='user'?`<button class="rep" onclick="report('resposta de agente',agH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):`<div class="mut" style="margin:auto;text-align:center;padding:0 20px"><div style="font-size:44px">${agCur.emoji}</div><b>${esc(agCur.name)}</b><br>${esc(agCur.line)}</div>`;$('#agMsgs').scrollTop=1e9}
+  $('#agIdeas').onclick=e=>{const t=e.target.dataset.t;if(t)agSend(t)};go('agent');agDrawMsgs();
+  if(agPassText){const t=agPassText,f=agPassFrom;agPassText='';agPassFrom=null;$('#agIn').value=`Continua este trabalho do ${f?f.name:'outro agente'} com a tua especialidade:\n\n${t.slice(0,3000)}`;$('#agIn').focus()}}
+function agDrawMsgs(){$('#agMsgs').innerHTML=agH.length?agH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.role!=='user'?agActs(i,'ag')+`<button class="rep" onclick="report('resposta de agente',agH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):`<div class="mut" style="margin:auto;text-align:center;padding:0 20px"><div style="font-size:44px">${agCur.emoji}</div><b>${esc(agCur.name)}</b><br>${esc(agCur.line)}</div>`;$('#agMsgs').scrollTop=1e9}
 function agClear(){agH=[];store.set('ag_'+agCur.id,agH);agDrawMsgs()}
 function agSys(full){const base=full?agCur.prompt:`És ${agCur.name}: ${agCur.line}.`;
-  return `${base}\n\nREGRAS LUMIN: Responde SEMPRE em português de Portugal, de forma clara, prática e organizada (listas curtas quando ajuda). Estás dentro da app LUMIN, a falar com uma pessoa comum ou um pequeno negócio: adapta os exemplos à realidade portuguesa. Não inventes factos, preços ou leis; diz quando não tens a certeza. Em temas de saúde, direito ou dinheiro dá informação geral e recomenda um profissional.${SAFE_RULE}`}
+  return `${base}\n\nREGRAS LUMIN: Responde SEMPRE em português de Portugal, de forma clara, prática e organizada (listas curtas quando ajuda). Estás dentro da app LUMIN, a falar com uma pessoa comum ou um pequeno negócio: adapta os exemplos à realidade portuguesa. Não inventes factos, preços ou leis; diz quando não tens a certeza. Em temas de saúde, direito ou dinheiro dá informação geral e recomenda um profissional.${meLine()}${SAFE_RULE}`}
 let agLocalCb={};
 window.__localTok=(id,all)=>{agLocalCb[id]&&agLocalCb[id].tok(all)};
 window.__localDone=(id,all,err)=>{const c=agLocalCb[id];if(!c)return;delete agLocalCb[id];err?c.no(new Error(err)):c.ok(all)};
@@ -786,6 +832,7 @@ async function agSend(t){t=(t||'').trim();if(!t||!agCur)return;
       try{out=await agAskLocal(agSys(false),agH,tok)}catch(e2){el.innerHTML='<span class="bad">'+esc(e2.message)+'</span>';return}}
     else{el.innerHTML='<span class="bad">'+esc(e.message)+'. Sem internet, instala a IA no telemóvel em ⚙ Cérebro do LUMIN.</span>';return}
   }
+  if(!String(out||'').trim()){el.innerHTML='<span class="bad">A IA não respondeu. Tenta outra vez daqui a uns segundos.</span>';return}
   if(unsafe(out))out=REFUSAL;
   agH.push({role:'assistant',content:out});store.set('ag_'+agCur.id,agH.slice(-60));agDrawMsgs();agModeTxt();
 }
