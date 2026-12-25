@@ -98,6 +98,10 @@ a{color:var(--acc)}
 .poster .im{aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:#151726 center/cover no-repeat;border:1px solid var(--line);margin-bottom:5px;position:relative}
 .poster .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
 .poster b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:8px;width:100%;text-align:left;color:inherit}
+.ag .e{font-size:26px;width:46px;height:46px;border-radius:14px;background:#0b0c13;display:flex;align-items:center;justify-content:center;flex:none}
+.ag b{display:block;font-size:15px}.ag small{color:var(--mut);font-size:12.5px;line-height:1.3;display:block}
+.agh{font-size:12px;color:var(--mut);margin:16px 2px 8px;text-transform:uppercase;letter-spacing:.06em}
 .chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
 .player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);overflow-y:auto}
 .player.on{display:flex}
@@ -169,6 +173,32 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
   <form class="compose" id="chatForm">
     <button type="button" class="btn" id="chatMic">🎙</button>
     <textarea id="chatIn" placeholder="Escreve ao LUMIN…"></textarea>
+    <button class="btn p">➜</button>
+  </form>
+</section>
+
+<!-- JOGOS -->
+<section class="view" id="games">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Jogos LUMIN</h2></div>
+  <div id="gmList"></div>
+  <p class="mut" style="font-size:11.5px;margin:16px 4px 30px">Jogos que correm dentro da app, sem instalar nada. Alguns precisam de internet para abrir.</p>
+</section>
+
+<!-- AGENTES LUMIN -->
+<section class="view" id="agents">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Agentes LUMIN</h2><span class="sp"></span><span class="status" id="agMode"></span></div>
+  <input id="agQ" placeholder="🔍 Procurar agente (vendas, TikTok, contrato, app…)" style="width:100%;margin:2px 0 10px">
+  <div class="chips" id="agCats"></div>
+  <div id="agList" style="margin-top:12px"></div>
+  <p class="mut" style="font-size:11.5px;margin:18px 4px 30px">Agentes baseados em <b>The Agency</b> (agency-agents, licença MIT). Respondem sempre em português. Com internet usam a IA grátis da LUMIN; sem internet usam a IA instalada no telemóvel.</p>
+</section>
+<section class="view" id="agent">
+  <div class="top"><button class="back" onclick="go('agents')">‹</button><h2 id="agName" style="font-size:17px">Agente</h2><span class="sp"></span><button class="btn s" onclick="agClear()">Limpar</button></div>
+  <div class="msgs" id="agMsgs"></div>
+  <div class="chips" id="agIdeas" style="padding:6px 2px"></div>
+  <form class="compose" id="agForm">
+    <button type="button" class="btn" id="agMic">🎙</button>
+    <textarea id="agIn" placeholder="Pede ao agente…"></textarea>
     <button class="btn p">➜</button>
   </form>
 </section>
@@ -421,7 +451,7 @@ function aiUrl(){return S.prov==='lumin'?PRESETS.lumin.base:S.base.replace(/\/$/
 
 /* ============ NAV ============ */
 let cur='home';const hist=[];
-function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='mine')drawMine();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();}
+function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='mine')drawMine();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();if(v==='agents')agentsInit();if(v==='games')gamesInit();}
 function home(){hist.length=0;if(cur!=='home'){$('#'+cur).classList.remove('on');cur='home';$('#home').classList.add('on')}}
 window.luminBack=function(){if($('#player').classList.contains('on')){closePlayer();return true}if($('#inapp').classList.contains('on')){closeInApp();return true}if(cur==='home')return false;const p=hist.pop()||'home';$('#'+cur).classList.remove('on');cur=p;$('#'+p).classList.add('on');return true};
 
@@ -520,7 +550,7 @@ function listen(cb){
 }
 
 /* ============ HOME ============ */
-const TOOLS=[['✦','Assistente','chat'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['🗂','Criações','mine'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
+const TOOLS=[['✦','Assistente','chat'],['🧠','Agentes','agents'],['🎮','Jogos','games'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['🗂','Criações','mine'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
 // [ícone, nome, destino] — destino "#view" = módulo nativo dentro da app; URL = abre dentro da app (browser LUMIN)
 const ECO=[['🎬','Filmes','#films'],['🚨','Emergência','#sos'],['📈','Money','#money'],['🍽','Ementas','#menu'],['🎵','Music','#music'],
   ['📺','TV','https://luminai.pt/tv/'],['🎞','Studio','https://luminai.pt/studio/'],['✏️','Animation','https://luminai.pt/animation/'],
@@ -551,6 +581,8 @@ function route(t){
   if((m=l.match(/^(liga|ligar|telefona)\s*(para)?\s*([\d +]{6,})/)))return phone(m[3].replace(/\s/g,''));
   if(/^(liga|ligar|telefona)/.test(l))return phone();
   if(/^(sms|mensagem|envia mensagem)/.test(l))return sms();
+  if(/\bagente|especialista|consultor/.test(l))return go('agents');
+  if(/\bjog(o|os|ar)\b/.test(l))return go('games');
   if(document.getElementById('sos')&&/(emergência|emergencia|socorro|\bsos\b|primeiros socorros|apagão|apagao)/.test(l))return go('sos');
   if(/^(filmes?|séries?|series?|ver (um )?filme|cinema)/.test(l)){go('films');if(l.split(' ').length>2){fm.q=t.replace(/^\S+\s*/,'');$('#fmQ').value=fm.q;setTimeout(()=>fmLoad(true),50)}return}
   if(document.getElementById('money')&&/(bitcoin|cripto|crypto|ethereum|câmbio|cambio|converte.*(euro|dólar|dolar))/.test(l))return go('money');
@@ -601,7 +633,7 @@ $('#appQ').oninput=()=>N&&drawApps();
 
 /* ============ CHAT ============ */
 let chatH=store.get('chat',[]);
-function md(t){let h=esc(t);h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h}
+function md(t){let h=esc(t);h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,'$1<i>$2</i>').replace(/^\s*\*\s*$/gm,'');return h}
 function drawChat(){$('#msgs').innerHTML=chatH.length?chatH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.img?`<img src="${m.img}">`:''}${m.role!=='user'?`<button class="rep" onclick="report('resposta do assistente',chatH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):'<div class="mut" style="margin:auto;text-align:center">Pergunta o que quiseres.<br>Diz "desenha…", "cria um site…", "escreve uma história…" e eu trato.</div>';$('#msgs').scrollTop=1e9}
 function clearChat(){chatH=[];store.set('chat',chatH);drawChat()}
 async function chatSend(t){
@@ -618,6 +650,68 @@ async function chatSend(t){
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=$('#chatIn').value;$('#chatIn').value='';chatSend(t)};
 $('#chatIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chatForm').requestSubmit()}};
 $('#chatMic').onclick=()=>listen(t=>chatSend(t));
+
+/* ============ JOGOS ============ */
+const GAMES=[['🔫','LUMIN Run & Gun','Ação arcade feita pela LUMIN — dispara, salta e sobrevive','https://mistwr.github.io/Lumin-app/jogos/'],
+ ['🎄','LUMIN Games Natal','Jogos para toda a família','https://luminai.pt/games/']];
+function gamesInit(){$('#gmList').innerHTML=GAMES.map(([e,n,d,u],i)=>`<button class="ag" onclick="gameOpen(${i})"><span class="e">${e}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span></button>`).join('')}
+function gameOpen(i){const g=GAMES[i];if(N&&N.openInApp)N.openInApp(g[3],g[1]);else location.href=g[3]}
+
+/* ============ AGENTES LUMIN ============ */
+let agCat='Destaques',agCur=null,agH={};
+const AG_CATS=['Destaques','Vendas e Negócio','Marketing e Redes','Criar e Design','Programar','Dinheiro','Estudo e Escrita','Vida e Carreira','Jogos','Especialistas','Segurança','Mapas e GIS','Todos'];
+function agLoad(){return new Promise((ok,no)=>{if(window.AGENTS)return ok();const sc=document.createElement('script');sc.src='agents.js';sc.onload=ok;sc.onerror=()=>no(new Error('Não consegui abrir os agentes'));document.head.appendChild(sc)})}
+function agLocal(){try{return !!(N&&N.localReady&&N.localReady())}catch(e){return false}}
+function agModeTxt(){$('#agMode').textContent=navigator.onLine?'🌐 online':(agLocal()?'📱 no telemóvel':'📴 sem IA')}
+async function agentsInit(){agModeTxt();
+  $('#agCats').innerHTML=AG_CATS.map(c=>`<button class="chip${c===agCat?' on':''}" data-c="${c}">${c}</button>`).join('');
+  $('#agCats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;agCat=c;agentsInit()};
+  if(!window.AGENTS){$('#agList').innerHTML='<div class="mut">A abrir a biblioteca…</div>';try{await agLoad()}catch(e){$('#agList').innerHTML='<div class="bad">'+esc(e.message)+'</div>';return}}
+  agDraw()}
+function agDraw(){const q=normTxt($('#agQ').value||'');
+  let L=AGENTS.filter(a=>q?normTxt(a.name+' '+a.line+' '+a.cat+' '+a.id).includes(q):agCat==='Todos'?true:agCat==='Destaques'?a.top:a.cat===agCat);
+  if(q||agCat!=='Destaques'){L.sort((a,b)=>b.top-a.top)}
+  const row=a=>`<button class="ag" onclick="agOpen('${a.id}')"><span class="e">${a.emoji}</span><span><b>${esc(a.name)}</b><small>${esc(a.line)}</small></span></button>`;
+  if(agCat==='Destaques'&&!q){const by={};L.forEach(a=>(by[a.cat]=by[a.cat]||[]).push(a));
+    $('#agList').innerHTML=Object.entries(by).map(([c,l])=>`<div class="agh">${esc(c)}</div>`+l.map(row).join('')).join('')+`<div class="agh">E mais ${AGENTS.length-L.length} especialistas em “Todos”</div>`}
+  else $('#agList').innerHTML=L.length?L.map(row).join(''):'<div class="mut">Nenhum agente encontrado.</div>'}
+$('#agQ').oninput=()=>window.AGENTS&&agDraw();
+const AG_IDEAS={'lumin-vendas':['Treina-me: faz de cliente difícil','Responde a "vou pensar"','Guião para porta-a-porta de fibra'],
+ 'marketing-tiktok-strategist':['5 ideias de vídeos para o meu negócio','Guião de 30 segundos','Melhor hora para publicar'],
+ 'legal-document-review':['Explica-me esta cláusula','Que riscos tem este contrato?'],'resume-tailor':['Melhora o meu CV para esta vaga']};
+function agOpen(id){agCur=AGENTS.find(a=>a.id===id);if(!agCur)return;agH=store.get('ag_'+id,[]);$('#agName').textContent=agCur.emoji+' '+agCur.name;
+  const ideas=AG_IDEAS[id]||['O que sabes fazer?','Dá-me um plano passo a passo','Faz-me 3 perguntas para começar'];
+  $('#agIdeas').innerHTML=ideas.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  $('#agIdeas').onclick=e=>{const t=e.target.dataset.t;if(t)agSend(t)};go('agent');agDrawMsgs()}
+function agDrawMsgs(){$('#agMsgs').innerHTML=agH.length?agH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.role!=='user'?`<button class="rep" onclick="report('resposta de agente',agH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):`<div class="mut" style="margin:auto;text-align:center;padding:0 20px"><div style="font-size:44px">${agCur.emoji}</div><b>${esc(agCur.name)}</b><br>${esc(agCur.line)}</div>`;$('#agMsgs').scrollTop=1e9}
+function agClear(){agH=[];store.set('ag_'+agCur.id,agH);agDrawMsgs()}
+function agSys(full){const base=full?agCur.prompt:`És ${agCur.name}: ${agCur.line}.`;
+  return `${base}\n\nREGRAS LUMIN: Responde SEMPRE em português de Portugal, de forma clara, prática e organizada (listas curtas quando ajuda). Estás dentro da app LUMIN, a falar com uma pessoa comum ou um pequeno negócio: adapta os exemplos à realidade portuguesa. Não inventes factos, preços ou leis; diz quando não tens a certeza. Em temas de saúde, direito ou dinheiro dá informação geral e recomenda um profissional.${SAFE_RULE}`}
+let agLocalCb={};
+window.__localTok=(id,all)=>{agLocalCb[id]&&agLocalCb[id].tok(all)};
+window.__localDone=(id,all,err)=>{const c=agLocalCb[id];if(!c)return;delete agLocalCb[id];err?c.no(new Error(err)):c.ok(all)};
+function agAskLocal(sys,hist,onTok){return new Promise((ok,no)=>{const id='l'+Date.now();agLocalCb[id]={tok:onTok,ok,no};
+  const conv=hist.slice(-6).map(m=>(m.role==='user'?'Utilizador: ':'Agente: ')+m.content).join('\n');N.localAsk(id,sys,conv)})}
+async function agSend(t){t=(t||'').trim();if(!t||!agCur)return;
+  if(unsafe(t)){agH.push({role:'user',content:t},{role:'assistant',content:REFUSAL});store.set('ag_'+agCur.id,agH);agDrawMsgs();return}
+  agH.push({role:'user',content:t});agDrawMsgs();
+  const el=document.createElement('div');el.className='m a';el.textContent='…';$('#agMsgs').appendChild(el);
+  const tok=all=>{el.innerHTML=md(all);$('#agMsgs').scrollTop=1e9};
+  let out='';
+  try{
+    if(!navigator.onLine)throw new Error('Sem ligação à internet');
+    out=await ai([{role:'system',content:agSys(true)},...agH.slice(-14).map(({role,content})=>({role,content}))],{onToken:(_,all)=>tok(all)});
+  }catch(e){
+    if(agLocal()){el.textContent='📱 Sem internet: a responder com a IA do telemóvel…';
+      try{out=await agAskLocal(agSys(false),agH,tok)}catch(e2){el.innerHTML='<span class="bad">'+esc(e2.message)+'</span>';return}}
+    else{el.innerHTML='<span class="bad">'+esc(e.message)+'. Sem internet, instala a IA no telemóvel em ⚙ Cérebro do LUMIN.</span>';return}
+  }
+  if(unsafe(out))out=REFUSAL;
+  agH.push({role:'assistant',content:out});store.set('ag_'+agCur.id,agH.slice(-60));agDrawMsgs();agModeTxt();
+}
+$('#agForm').onsubmit=e=>{e.preventDefault();const t=$('#agIn').value;$('#agIn').value='';agSend(t)};
+$('#agIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#agForm').requestSubmit()}};
+$('#agMic').onclick=()=>listen(t=>agSend(t));
 
 /* ============ WEBCRAFT ============ */
 let sites=store.get('sites',[]),site=null,webBusy=false;

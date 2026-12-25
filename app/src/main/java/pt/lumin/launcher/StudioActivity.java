@@ -271,6 +271,20 @@ public class StudioActivity extends Activity {
 
         @JavascriptInterface public void openUrl(String url) { openExternal(Uri.parse(url)); }
 
+        /** Agentes LUMIN sem internet: a IA instalada no telemóvel. */
+        @JavascriptInterface public boolean localReady() { return LocalAi.ready(StudioActivity.this); }
+
+        @JavascriptInterface
+        public void localAsk(final String id, String system, String prompt) {
+            LocalAi.ask(StudioActivity.this, system, prompt, (text, done, err) -> runOnUiThread(() -> {
+                if (web == null) return;
+                String js = done
+                        ? "window.__localDone(" + JSONObject.quote(id) + "," + JSONObject.quote(text) + "," + (err == null ? "null" : JSONObject.quote(err)) + ")"
+                        : "window.__localTok(" + JSONObject.quote(id) + "," + JSONObject.quote(text) + ")";
+                web.evaluateJavascript(js, null);
+            }));
+        }
+
         @JavascriptInterface
         public void openInApp(String url, String title) {
             Uri u = Uri.parse(url);

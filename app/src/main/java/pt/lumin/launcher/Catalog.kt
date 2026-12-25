@@ -49,6 +49,7 @@ object Catalog {
             url = u("https://elaborate-begonia-9d097b.netlify.app/")),
         Service("animation", "LUMIN Animation", "🎬", "Histórias e desenhos animados com IA — especial Natal 🎄", Cat.IA,
             url = u("https://luminai.pt/animation/"), apk = "LUMIN-Animation", match = listOf("animation")),
+        Service("agentes", "Agentes LUMIN", "🧠", "270+ especialistas em português: vendas, TikTok, apps, contratos, dinheiro… até sem internet.", Cat.IA),
         Service("studio", "LUMIN Estúdio", "✨", "Sites ao vivo, imagens, histórias, PDFs e APKs com IA.", Cat.IA),
         Service("music", "LUMIN Music", "🎵", "A IA compõe letra, acordes e instrumental.", Cat.IA),
         Service("pdfs", "LUMIN PDFs", "📄", "Propostas, orçamentos, CVs e relatórios em PDF.", Cat.IA),
@@ -57,13 +58,15 @@ object Catalog {
         Service("filmes", "LUMIN Filmes", "🎬", "Milhares de filmes e séries clássicos, a tocar na app.", Cat.ENTRETENIMENTO),
         Service("kids", "LUMIN Kids", "😊", "Histórias ilustradas e lidas em voz alta, criadas para os teus filhos.", Cat.ENTRETENIMENTO),
         Service("tv", "LUMIN TV", "📺", "Os filmes LUMIN no ecrã grande da tua televisão.", Cat.ENTRETENIMENTO, url = u("https://luminai.pt/tv/")),
-        Service("games", "LUMIN Games Natal", "🎄", "Jogos na cloud para toda a família — sem instalar nada.", Cat.ENTRETENIMENTO,
+        Service("games", "LUMIN Jogos", "🎮", "Jogos dentro da app, para toda a família — sem instalar nada.", Cat.ENTRETENIMENTO,
             url = u("https://luminai.pt/games/"), apk = "LUMIN-AI-GAMES", match = listOf("games", "natal")),
         Service("world", "LUMIN World", "🌍", "Um mundo para explorar, construir e jogar (em testes).", Cat.ENTRETENIMENTO,
             apk = "LUMIN-World", match = listOf("world"), beta = true),
         Service("portorun", "Porto Run: Lendas", "⚽", "Cromos, quiz e manager das lendas do futebol.", Cat.ENTRETENIMENTO,
             apk = "PortoRun", match = listOf("porto run", "portorun")),
         // Dia a dia
+        Service("social", "LUMIN Social", "💬", "Fotos, vídeos e conversas encriptadas — funciona até sem internet.", Cat.DIA,
+            url = u("https://mistwr.github.io/Lumin-app/social/"), match = listOf("social")),
         Service("browser", "LUMIN Browser", "🌐", "O navegador LUMIN: rápido, sem anúncios, com modo privado e IA.", Cat.DIA,
             match = listOf("lumin browser")),
         Service("control", "LUMIN Control", "🎮", "Comando universal: TV pelo Wi-Fi, infravermelhos e os teus outros telemóveis.", Cat.DIA,
@@ -82,8 +85,7 @@ object Catalog {
         Service("webcraft", "LUMIN Webcraft", "🌐", "Sites criados ao vivo com IA — e viram APK.", Cat.EMPRESAS),
         Service("sddialer", "SD Dialer", "📞", "CRM e marcador para equipas comerciais.", Cat.EMPRESAS,
             url = u("https://luminai.pt/sd-dialer-empresas/")),
-        Service("agentes", "Agentes IA", "🧠", "Agentes que atendem, vendem e automatizam.", Cat.EMPRESAS,
-            url = u("https://luminai.pt/agentes-ia/")),
+
         Service("jarvis", "LUMIN Jarvis Enterprise", "🦾", "Assistente com IA que responde, organiza e automatiza o trabalho da tua empresa (em testes).", Cat.EMPRESAS,
             apk = "LUMIN-AI-JARVIS", match = listOf("jarvis"), beta = true),
         Service("seguranca", "LUMIN Security AI", "🛡️", "Segurança e testes autorizados com IA.", Cat.EMPRESAS,
@@ -110,7 +112,7 @@ object Catalog {
     /** Serviços que abrem no Estúdio LUMIN (dentro da app). "" = início do Estúdio. */
     fun studioView(id: String): String? = when (id) {
         "studio" -> ""; "filmes" -> "films"; "emergency" -> if (BuildConfig.HEALTH) "sos" else null; "money" -> if (BuildConfig.FIN) "money" else null; "ementas" -> "menu"
-        "music" -> "music"; "webcraft" -> "web"; "pdfs" -> "pdf"; "apks" -> "apk"
+        "music" -> "music"; "webcraft" -> "web"; "pdfs" -> "pdf"; "apks" -> "apk"; "agentes" -> "agents"; "games" -> "games"
         else -> null
     }
 
@@ -157,6 +159,7 @@ object Catalog {
             has(" filme", " serie", "cinema") -> byId("filmes")
             has("jantar", "almoco", "ementa", "receita", "lista de compras") -> byId("ementas")
             has(" site", "website", "loja online", "presenca online") -> byId("webcraft")
+            has(" agente", "especialista", "consultor") -> byId("agentes")
             has(" jogo", " jogar", "jogos") -> byId("games")
             BuildConfig.FIN && has("criptomoeda", " cripto", "bitcoin", "bolsa", "acoes") -> byId("money")
             else -> null
