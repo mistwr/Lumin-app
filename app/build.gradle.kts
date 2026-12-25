@@ -18,6 +18,7 @@ android {
         versionCode = 48
         versionName = "7.2.0"
         ndk { abiFilters += listOf("arm64-v8a") }
+        manifestPlaceholders["appLabel"] = "LUMIN Launcher"
     }
 
     val releaseStore = System.getenv("LUMIN_KEYSTORE")
@@ -47,6 +48,8 @@ android {
     flavorDimensions += "canal"
     productFlavors {
         create("full") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "true"); buildConfigField("boolean", "A11Y", "true"); buildConfigField("boolean", "HEALTH", "true"); buildConfigField("boolean", "FIN", "true") }
+        // Cópia para instalar à mão ao lado da versão da Play (outro pacote). NÃO publicar na Play.
+        create("lumin") { dimension = "canal"; applicationId = "pt.lumin.app"; manifestPlaceholders["appLabel"] = "LUMIN"; buildConfigField("boolean", "SMS_READ", "true"); buildConfigField("boolean", "A11Y", "true"); buildConfigField("boolean", "HEALTH", "true"); buildConfigField("boolean", "FIN", "true") }
         create("play") { dimension = "canal"; buildConfigField("boolean", "SMS_READ", "false"); buildConfigField("boolean", "A11Y", "false"); buildConfigField("boolean", "HEALTH", "false"); buildConfigField("boolean", "FIN", "false") }
     }
 }

@@ -44,7 +44,7 @@
     <application
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security"
-        android:label="LUMIN Launcher"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -94,7 +94,7 @@
             android:exported="true"
             android:label="LUMIN Browser"
             android:theme="@style/Theme.Lumin.WebApp"
-            android:taskAffinity="pt.lumin.launcher.browser"
+            android:taskAffinity="${applicationId}.browser"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
@@ -121,7 +121,7 @@
             android:exported="false"
             android:label="LUMIN Estúdio"
             android:theme="@style/Theme.Lumin.WebApp"
-            android:taskAffinity="pt.lumin.launcher.studio"
+            android:taskAffinity="${applicationId}.studio"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize" />
@@ -130,7 +130,7 @@
             android:name=".WebAppActivity"
             android:exported="false"
             android:theme="@style/Theme.Lumin.WebApp"
-            android:taskAffinity="pt.lumin.launcher.web"
+            android:taskAffinity="${applicationId}.web"
             android:launchMode="standard"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize" />
