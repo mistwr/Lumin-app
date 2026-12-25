@@ -102,7 +102,12 @@ a{color:var(--acc)}
 .ag .e{font-size:26px;width:46px;height:46px;border-radius:14px;background:#0b0c13;display:flex;align-items:center;justify-content:center;flex:none}
 .ag b{display:block;font-size:15px}.ag small{color:var(--mut);font-size:12.5px;line-height:1.3;display:block}
 .agh{font-size:12px;color:var(--mut);margin:16px 2px 8px;text-transform:uppercase;letter-spacing:.06em}
-.chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
+.tm{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 13px;margin-bottom:10px}
+.tm h4{margin:0 0 6px;font-size:14.5px;display:flex;gap:8px;align-items:center}.tm .r{color:var(--mut);font-size:12px;font-weight:400}
+.tm .b{font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}.tm.final{border-color:var(--acc)}
+.ps{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:7px;width:100%;text-align:left;background:none;color:inherit}
+.ps.on{border-color:var(--acc);background:#13241a}.ps .e{font-size:22px}.ps small{display:block;color:var(--mut);font-size:12px}
+.mh{display:block;font-size:16px;margin:2px 0}.chip.on{background:var(--acc);color:#04130a;border-color:var(--acc)}
 .player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);overflow-y:auto}
 .player.on{display:flex}
 .player video{width:100%;max-height:60vh;background:#000}
@@ -177,6 +182,19 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
   </form>
 </section>
 
+<!-- EQUIPA LUMIN -->
+<section class="view" id="team">
+  <div class="top"><button class="back" onclick="home()">‹</button><h2>Equipa LUMIN</h2><span class="sp"></span><span class="status" id="tmStatus"></span></div>
+  <p class="mut" style="margin:0 2px 10px;font-size:13px">Dás um objetivo e vários agentes trabalham juntos, um a seguir ao outro, até te entregarem um plano final.</p>
+  <textarea id="tmGoal" placeholder="O teu objetivo. Ex.: Quero lançar a minha pastelaria no Porto no TikTok e ter mais clientes ao fim de semana"></textarea>
+  <div class="agh">Escolhe a equipa</div>
+  <div id="tmPresets"></div>
+  <div id="tmCustom" style="display:none"><div class="agh">Escolhe até 5 agentes</div><div class="chips" id="tmPick" style="flex-wrap:wrap"></div></div>
+  <button class="btn p" id="tmGo" style="width:100%;margin-top:12px;padding:14px;font-size:16px">▶ Pôr a equipa a trabalhar</button>
+  <div id="tmOut" style="margin-top:14px"></div>
+  <div id="tmPast" style="margin-bottom:30px"></div>
+</section>
+
 <!-- JOGOS -->
 <section class="view" id="games">
   <div class="top"><button class="back" onclick="home()">‹</button><h2>Jogos LUMIN</h2></div>
@@ -188,6 +206,7 @@ details.guide ol,details.guide ul{padding-left:20px;line-height:1.55;color:#dfe2
 <section class="view" id="agents">
   <div class="top"><button class="back" onclick="home()">‹</button><h2>Agentes LUMIN</h2><span class="sp"></span><span class="status" id="agMode"></span></div>
   <input id="agQ" placeholder="🔍 Procurar agente (vendas, TikTok, contrato, app…)" style="width:100%;margin:2px 0 10px">
+  <button class="ps on" onclick="go('team')" style="margin-bottom:12px"><span class="e">👥</span><span><b>Equipa LUMIN</b><small>Vários agentes trabalham juntos no teu objetivo e entregam um plano final</small></span></button>
   <div class="chips" id="agCats"></div>
   <div id="agList" style="margin-top:12px"></div>
   <p class="mut" style="font-size:11.5px;margin:18px 4px 30px">Agentes baseados em <b>The Agency</b> (agency-agents, licença MIT). Respondem sempre em português. Com internet usam a IA grátis da LUMIN; sem internet usam a IA instalada no telemóvel.</p>
@@ -451,7 +470,7 @@ function aiUrl(){return S.prov==='lumin'?PRESETS.lumin.base:S.base.replace(/\/$/
 
 /* ============ NAV ============ */
 let cur='home';const hist=[];
-function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='mine')drawMine();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();if(v==='agents')agentsInit();if(v==='games')gamesInit();}
+function go(v){if(v===cur)return;hist.push(cur);$('#'+cur).classList.remove('on');cur=v;$('#'+v).classList.add('on');$('#'+v).scrollTop=0;if(v==='apps')loadApps();if(v==='settings')fillSettings();if(v==='mine')drawMine();if(v==='apk')apkPrep();if(v==='films')filmsInit();if(v==='money')moneyInit();if(v==='sos')sosInit();if(v==='agents')agentsInit();if(v==='team')teamInit();if(v==='games')gamesInit();}
 function home(){hist.length=0;if(cur!=='home'){$('#'+cur).classList.remove('on');cur='home';$('#home').classList.add('on')}}
 window.luminBack=function(){if($('#player').classList.contains('on')){closePlayer();return true}if($('#inapp').classList.contains('on')){closeInApp();return true}if(cur==='home')return false;const p=hist.pop()||'home';$('#'+cur).classList.remove('on');cur=p;$('#'+p).classList.add('on');return true};
 
@@ -550,7 +569,7 @@ function listen(cb){
 }
 
 /* ============ HOME ============ */
-const TOOLS=[['✦','Assistente','chat'],['🧠','Agentes','agents'],['🎮','Jogos','games'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['🗂','Criações','mine'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
+const TOOLS=[['✦','Assistente','chat'],['🧠','Agentes','agents'],['👥','Equipa','team'],['🎮','Jogos','games'],['🌐','Webcraft','web'],['🎨','Imagens','img'],['📖','Histórias','story'],['📄','PDFs','pdf'],['📦','APKs','apk'],['🗂','Criações','mine'],['⋮⋮','Apps','apps'],['⚙︎','Definições','settings']];
 // [ícone, nome, destino] — destino "#view" = módulo nativo dentro da app; URL = abre dentro da app (browser LUMIN)
 const ECO=[['🎬','Filmes','#films'],['🚨','Emergência','#sos'],['📈','Money','#money'],['🍽','Ementas','#menu'],['🎵','Music','#music'],
   ['📺','TV','https://luminai.pt/tv/'],['🎞','Studio','https://luminai.pt/studio/'],['✏️','Animation','https://luminai.pt/animation/'],
@@ -581,6 +600,7 @@ function route(t){
   if((m=l.match(/^(liga|ligar|telefona)\s*(para)?\s*([\d +]{6,})/)))return phone(m[3].replace(/\s/g,''));
   if(/^(liga|ligar|telefona)/.test(l))return phone();
   if(/^(sms|mensagem|envia mensagem)/.test(l))return sms();
+  if(/\bequipa\b/.test(l))return go('team');
   if(/\bagente|especialista|consultor/.test(l))return go('agents');
   if(/\bjog(o|os|ar)\b/.test(l))return go('games');
   if(document.getElementById('sos')&&/(emergência|emergencia|socorro|\bsos\b|primeiros socorros|apagão|apagao)/.test(l))return go('sos');
@@ -633,7 +653,7 @@ $('#appQ').oninput=()=>N&&drawApps();
 
 /* ============ CHAT ============ */
 let chatH=store.get('chat',[]);
-function md(t){let h=esc(t);h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,'$1<i>$2</i>').replace(/^\s*\*\s*$/gm,'');return h}
+function md(t){let h=esc(t).replace(/^#{1,6}\s+(.+)$/gm,'<b class="mh">$1</b>');h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${c}</code></pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,'$1<i>$2</i>').replace(/^\s*\*\s*$/gm,'');return h}
 function drawChat(){$('#msgs').innerHTML=chatH.length?chatH.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):md(m.content)}${m.img?`<img src="${m.img}">`:''}${m.role!=='user'?`<button class="rep" onclick="report('resposta do assistente',chatH[${i}].content)">⚑ Denunciar</button>`:''}</div>`).join(''):'<div class="mut" style="margin:auto;text-align:center">Pergunta o que quiseres.<br>Diz "desenha…", "cria um site…", "escreve uma história…" e eu trato.</div>';$('#msgs').scrollTop=1e9}
 function clearChat(){chatH=[];store.set('chat',chatH);drawChat()}
 async function chatSend(t){
@@ -650,6 +670,66 @@ async function chatSend(t){
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=$('#chatIn').value;$('#chatIn').value='';chatSend(t)};
 $('#chatIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chatForm').requestSubmit()}};
 $('#chatMic').onclick=()=>listen(t=>chatSend(t));
+
+/* ============ EQUIPA LUMIN ============ */
+const TEAMS=[
+ {e:'🚀',n:'Lançar nas redes (TikTok)',d:'Estratégia, guiões de vídeo e edição',a:[['marketing-tiktok-strategist','Define a estratégia: público, tom, frequência e 3 pilares de conteúdo.'],['marketing-content-creator','Escreve 5 guiões de vídeos curtos (gancho nos 2 primeiros segundos, texto falado, legenda e hashtags).'],['marketing-short-video-editing-coach','Diz como gravar e editar estes vídeos só com o telemóvel: planos, cortes, texto no ecrã e música.']]},
+ {e:'💼',n:'Abrir ou melhorar um negócio',d:'Estratégia, preços, redes e oferta',a:[['business-strategist','Analisa a ideia: cliente-alvo, concorrência, diferença e os 3 maiores riscos.'],['specialized-pricing-analyst','Propõe preços e pacotes concretos em euros, com margem.'],['sales-offer-lead-gen-strategist','Cria uma oferta de lançamento irrecusável e 3 formas de arranjar os primeiros clientes.'],['marketing-social-media-strategist','Plano de redes sociais para as primeiras 4 semanas.']]},
+ {e:'🦁',n:'Campanha de vendas porta-a-porta',d:'Método LUMIN, guião, objeções e proposta',a:[['lumin-vendas','Cria o guião completo da visita com o método LUMIN para este objetivo.'],['sales-discovery-coach','Lista as 6 perguntas certas para descobrir a necessidade do cliente.'],['sales-coach','Prepara respostas às 6 objeções mais prováveis e um treino de 10 minutos para a equipa.']]},
+ {e:'📱',n:'Criar uma app',d:'Produto, ecrãs, construção e loja',a:[['product-manager','Define o problema, o público e as 5 funcionalidades da primeira versão (o mínimo que já vale a pena).'],['design-ui-designer','Descreve os ecrãs principais e o estilo visual (cores, letra, navegação).'],['engineering-mobile-app-builder','Diz como construir: tecnologia simples recomendada, passos e tempo estimado.'],['marketing-app-store-optimizer','Escreve o nome, a descrição curta, a descrição longa e as palavras-chave para a loja.']]},
+ {e:'🌐',n:'Site para o meu negócio',d:'Marca, textos, SEO e estrutura — e depois cria-o no Webcraft',a:[['design-brand-guardian','Define a identidade: personalidade, cores, frase de marca e tom de voz.'],['marketing-seo-specialist','Escolhe as palavras-chave locais e o título/descrição para o Google.'],['engineering-frontend-developer','Descreve a estrutura do site secção a secção, com os textos finais em português.']],web:1},
+ {e:'✏️',n:'Equipa à medida',d:'Escolhes tu os agentes',a:[]},
+];
+let tmSel=0,tmPick=[],tmRun=false;
+function teamInit(){
+  $('#tmPresets').innerHTML=TEAMS.map((t,i)=>`<button class="ps${i===tmSel?' on':''}" data-i="${i}"><span class="e">${t.e}</span><span><b>${esc(t.n)}</b><small>${esc(t.d)}${t.a.length?' · '+t.a.length+' agentes':''}</small></span></button>`).join('');
+  $('#tmPresets').onclick=e=>{const b=e.target.closest('.ps');if(!b)return;tmSel=+b.dataset.i;teamInit()};
+  const custom=!TEAMS[tmSel].a.length;$('#tmCustom').style.display=custom?'block':'none';
+  if(custom){(window.AGENTS?Promise.resolve():agLoad()).then(()=>{$('#tmPick').innerHTML=AGENTS.filter(a=>a.top).map(a=>`<button class="chip${tmPick.includes(a.id)?' on':''}" data-id="${a.id}">${a.emoji} ${esc(a.name)}</button>`).join('')});
+    $('#tmPick').onclick=e=>{const id=e.target.dataset.id;if(!id)return;tmPick=tmPick.includes(id)?tmPick.filter(x=>x!==id):tmPick.length<5?[...tmPick,id]:tmPick;teamInit()}}
+  tmPastDraw()}
+function tmPastDraw(){const L=store.get('teams',[]);$('#tmPast').innerHTML=L.length?'<div class="agh">Trabalhos anteriores</div>'+L.map((t,i)=>`<button class="ps" onclick="tmShowPast(${i})"><span class="e">${t.e}</span><span><b>${esc(t.goal.slice(0,60))}</b><small>${esc(t.team)} · ${ago(t.t)}</small></span></button>`).join(''):''}
+function tmCard(a,role,cls=''){const d=document.createElement('div');d.className='tm '+cls;d.innerHTML=`<h4>${a.emoji} ${esc(a.name)} <span class="r">${esc(role)}</span></h4><div class="b">⏳ À espera da vez…</div>`;$('#tmOut').appendChild(d);return d.querySelector('.b')}
+async function tmAsk(a,sysExtra,user,onTok){
+  const sys=(a.prompt||'')+`\n\nESTÁS NUMA EQUIPA LUMIN de vários especialistas. ${sysExtra}\nREGRAS: responde SEMPRE em português de Portugal; sê concreto e prático, adaptado a Portugal; usa títulos curtos e listas; no máximo 300 palavras; não repitas o que os colegas já disseram; não inventes factos, preços oficiais nem leis.${SAFE_RULE}`;
+  if(navigator.onLine){try{return await ai([{role:'system',content:sys},{role:'user',content:user}],{onToken:(_,all)=>onTok(all)})}catch(e){if(!agLocal())throw e}}
+  if(!agLocal())throw new Error('Sem internet. Instala a IA no telemóvel em ⚙ Cérebro para usar a equipa offline.');
+  return await new Promise((ok,no)=>{const id='t'+Date.now();agLocalCb[id]={tok:onTok,ok,no};N.localAsk(id,`És ${a.name}: ${a.line}. ${sysExtra} Responde em português de Portugal, curto e prático.`,user.slice(-1500))})}
+async function teamGo(){if(tmRun)return;const goal=$('#tmGoal').value.trim();if(goal.length<8)return toast('Escreve o teu objetivo primeiro');
+  if(unsafe(goal))return toast(REFUSAL,5000);
+  await agLoad();const T=TEAMS[tmSel];
+  const steps=T.a.length?T.a:tmPick.map(id=>[id,'Contribui com a tua especialidade para este objetivo.']);
+  if(!steps.length)return toast('Escolhe pelo menos 1 agente');
+  tmRun=true;$('#tmGo').disabled=true;$('#tmOut').innerHTML='';const parts=[];
+  const team=steps.map(([id,role])=>[AGENTS.find(a=>a.id===id),role]).filter(x=>x[0]);
+  const boss={name:'Coordenador LUMIN',emoji:'🧭',line:'junta tudo num plano final',prompt:'És o Coordenador da Equipa LUMIN: transformas o trabalho de vários especialistas num plano final claro, sem repetir e sem perder o essencial.'};
+  const els=team.map(([a,r])=>tmCard(a,r));const fin=tmCard(boss,'plano final','final');
+  try{
+    for(let i=0;i<team.length;i++){const [a,role]=team[i];$('#tmStatus').textContent=`${i+1}/${team.length+1} · ${a.name}`;els[i].textContent='✍️ A trabalhar…';
+      const ctx=parts.map(p=>`### ${p.n}\n${p.t.slice(0,1800)}`).join('\n\n');
+      const out=await tmAsk(a,'O TEU PAPEL: '+role,`OBJETIVO DO CLIENTE: ${goal}${ctx?'\n\nTRABALHO DOS COLEGAS ATÉ AGORA:\n'+ctx:''}\n\nFaz agora a tua parte.`,all=>{els[i].innerHTML=md(all)});
+      els[i].innerHTML=md(out);parts.push({n:a.emoji+' '+a.name,t:out})}
+    $('#tmStatus').textContent='plano final…';fin.textContent='✍️ A juntar tudo…';
+    const all=parts.map(p=>`### ${p.n}\n${p.t.slice(0,2200)}`).join('\n\n');
+    const plan=await tmAsk(boss,'O TEU PAPEL: escreve o PLANO FINAL a partir do trabalho da equipa: começa com "# " e um título, depois um resumo de 2 frases, os passos numerados para os próximos 7 dias e uma checklist curta. Até 400 palavras.',`OBJETIVO: ${goal}\n\nTRABALHO DA EQUIPA:\n${all}`,t=>{fin.innerHTML=md(t)});
+    fin.innerHTML=md(plan);
+    const full=plan+'\n\n---\n\n## O trabalho de cada especialista\n\n'+parts.map(p=>`## ${p.n}\n${p.t}`).join('\n\n');
+    const title=(plan.match(/^#\s+(.+)/m)||[,'Plano da Equipa LUMIN'])[1];
+    const L=store.get('teams',[]);L.unshift({e:T.e,team:T.n,goal,md:full,title,t:Date.now()});store.set('teams',L.slice(0,15));
+    docMD=full;docTitle=title;saveDoc();
+    const bar=document.createElement('div');bar.className='row';bar.style.cssText='gap:8px;flex-wrap:wrap;margin:6px 0 16px';
+    bar.innerHTML=`<button class="btn p" onclick="tmPdf()">📄 Guardar PDF</button><button class="btn" onclick="tmShare()">📤 Partilhar</button>${T.web?'<button class="btn" onclick="tmWeb()">🌐 Criar o site</button>':''}`;
+    $('#tmOut').appendChild(bar);$('#tmStatus').textContent='✅ pronto';tmPastDraw();
+  }catch(e){$('#tmStatus').textContent='';const b=document.createElement('div');b.className='bad';b.textContent=e.message;$('#tmOut').appendChild(b)}
+  finally{tmRun=false;$('#tmGo').disabled=false}}
+function tmLast(){return store.get('teams',[])[0]}
+function tmPdf(){const t=tmLast();if(t)saveBlob(mdToPdf(t.md,t.title).output('blob'),slug(t.title)+'.pdf')}
+function tmShare(){const t=tmLast();if(!t)return;const txt=t.md.replace(/\n## O trabalho de cada especialista[\s\S]*$/,'')+'\n\nFeito com a Equipa LUMIN';if(N&&N.share)N.share(txt);else navigator.clipboard&&navigator.clipboard.writeText(txt)}
+function tmWeb(){const t=tmLast();if(!t)return;$('#webIn').value=('Site para: '+t.goal+'\n\nUsa este plano da equipa:\n'+t.md).slice(0,3500);go('web')}
+function tmShowPast(i){const t=store.get('teams',[])[i];if(!t)return;$('#tmGoal').value=t.goal;$('#tmOut').innerHTML=`<div class="tm final"><div class="b">${md(t.md)}</div></div>`;
+  const L=store.get('teams',[]);L.splice(i,1);L.unshift(t);store.set('teams',L);
+  const bar=document.createElement('div');bar.className='row';bar.style.cssText='gap:8px;flex-wrap:wrap;margin:6px 0 16px';bar.innerHTML='<button class="btn p" onclick="tmPdf()">📄 Guardar PDF</button><button class="btn" onclick="tmShare()">📤 Partilhar</button>';$('#tmOut').appendChild(bar);window.scrollTo(0,0)}
+$('#tmGo').onclick=teamGo;
 
 /* ============ JOGOS ============ */
 const GAMES=[['🔫','LUMIN Run & Gun','Ação arcade feita pela LUMIN — dispara, salta e sobrevive','https://mistwr.github.io/Lumin-app/jogos/'],
